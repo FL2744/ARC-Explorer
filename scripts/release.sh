@@ -8,6 +8,8 @@ APP=release-work/ARC-Explorer.app
 mkdir -p release-work downloads
 bash build.sh "$APP"
 codesign --force --options runtime --timestamp --sign "$SIGNING_IDENTITY" "$APP/Contents/Resources/ARCAskpass"
+codesign --force --options runtime --timestamp --entitlements scripts/runtime-entitlements.plist --sign "$SIGNING_IDENTITY" "$APP/Contents/Resources/CodeRuntime/node"
+codesign --force --options runtime --timestamp --entitlements scripts/runtime-entitlements.plist --sign "$SIGNING_IDENTITY" "$APP/Contents/Resources/CodeRuntime/opencode"
 codesign --force --options runtime --timestamp --sign "$SIGNING_IDENTITY" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 ditto -c -k --sequesterRsrc --keepParent "$APP" release-work/ARC-Explorer-for-notarization.zip
@@ -17,5 +19,5 @@ xcrun stapler staple "$APP"
 xcrun stapler validate "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 spctl --assess --type execute --verbose=2 "$APP"
-ditto -c -k --sequesterRsrc --keepParent "$APP" downloads/ARC-Explorer-v0.1-macOS-arm64.zip
-shasum -a 256 downloads/ARC-Explorer-v0.1-macOS-arm64.zip
+ditto -c -k --sequesterRsrc --keepParent "$APP" downloads/ARC-Explorer-v0.2-macOS-arm64.zip
+shasum -a 256 downloads/ARC-Explorer-v0.2-macOS-arm64.zip

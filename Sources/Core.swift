@@ -1,6 +1,5 @@
 import Foundation
 import AppKit
-import Security
 import WebKit
 
 func shellQuote(_ s:String)->String { "'"+s.replacingOccurrences(of:"'",with:"'\"'\"'")+"'" }
@@ -32,24 +31,22 @@ let commandLibrary:[CommandEntry]=[
  .init(title:"My queued jobs",command:"squeue -u \"$USER\"",help:"Pending and running jobs, including pending reasons."),
  .init(title:"Today's job history",command:"sacct -X -u \"$USER\" -S today --format=JobID,JobName,State,Elapsed,ExitCode",help:"Completed, failed and cancelled jobs."),
  .init(title:"My allocations",command:"sacctmgr show assoc where user=\"$USER\" format=Cluster,Account,Partition,QOS",help:"Allocation accounts and associations; cluster policy may restrict access."),
+ .init(title:"Detailed job status",command:"scontrol show job JOBID",help:"Inspect allocation, working directory, resources and pending reasons."),
+ .init(title:"Job efficiency",command:"seff JOBID",help:"CPU and memory efficiency after a job finishes; availability varies by cluster."),
+ .init(title:"GPU usage for a job",command:"sacct -j JOBID --format=JobID,State,Elapsed,AllocTRES,AllocCPUS,MaxRSS",help:"Allocated GPU counts and elapsed time; GPU-hours are GPU count × elapsed hours. Step accounting varies by cluster."),
+ .init(title:"Last 30 days: my usage",command:"sreport cluster UserUtilizationByAccount Users=\"$USER\" Start=$(date -d \"30 days ago\" +%F) End=now -t Hours",help:"Slurm usage report. Default accounting units may be CPU-based; these are not necessarily billed SUs."),
+ .init(title:"Last 30 days: GPU hours",command:"sreport cluster AccountUtilizationByUser Accounts=YOUR_ACCOUNT Start=$(date -d \"30 days ago\" +%F) End=now --tres=gres/gpu -t Hours",help:"GPU allocation hours where GPU TRES reporting is enabled. Replace YOUR_ACCOUNT with the ARC allocation."),
+ .init(title:"Submit a batch script",command:"sbatch job.sh",help:"Review account, partition, time, CPUs and GPUs before submitting. Stage and run in scratch."),
+ .init(title:"Cancel a specific job",command:"scancel JOBID",help:"Cancels the selected job. Verify the job ID first; do not cancel unrelated work."),
+ .init(title:"Explain pending priority",command:"sprio -j JOBID",help:"Priority components for a queued job, where supported."),
+ .init(title:"Restore default modules",command:"module reset",help:"Restore the default module set. Do not use module purge on ARC."),
+ .init(title:"Scratch working directory",command:"mkdir -p \"/scratch/$USER/my-run\"\ncd \"/scratch/$USER/my-run\"",help:"Stage and run jobs in scratch or the job TMPDIR. Preserve checkpoints and results in projects. Scratch is temporary."),
+ .init(title:"Default proportional memory",command:"srun --partition=normal_q --account=YOUR_ACCOUNT --cpus-per-task=1 --time=00:10:00 --pty bash",help:"Omit --mem for the standard proportional share. Do not request 2GB on TinkerCliffs normal_q or 8GB on Owl normal_q. Verify account and availability."),
  .init(title:"Available modules",command:"module -t avail 2>&1",help:"Discover software installed by ARC."),
  .init(title:"Loaded modules",command:"module list 2>&1",help:"Modules loaded in a fresh login shell."),
  .init(title:"Storage and quota",command:"df -h \"$HOME\"; quota -s",help:"Filesystem capacity and your quota, where supported."),
  .init(title:"Python and CUDA modules",command:"module spider Python 2>&1; module spider CUDA 2>&1",help:"Find available toolchain versions before configuring a compute job.")]
 
-// Keys are never serialized into workspace settings or sent to SSH.
-enum KeyStore {
- static func load(_ account:String)->String {
-  let q:[String:Any]=[kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:"edu.vt.arc-explorer",kSecAttrAccount as String:account,kSecReturnData as String:true,kSecMatchLimit as String:kSecMatchLimitOne]
-  var value:CFTypeRef?;guard SecItemCopyMatching(q as CFDictionary,&value)==errSecSuccess,let data=value as? Data else{return ""};return String(decoding:data,as:UTF8.self)
- }
- static func save(_ value:String,account:String)throws {
-  let q:[String:Any]=[kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:"edu.vt.arc-explorer",kSecAttrAccount as String:account]
-  let code=SecItemUpdate(q as CFDictionary,[kSecValueData as String:Data(value.utf8)] as CFDictionary)
-  if code==errSecItemNotFound {var n=q;n[kSecValueData as String]=Data(value.utf8);let r=SecItemAdd(n as CFDictionary,nil);guard r==errSecSuccess else{throw Failure(message:"Keychain save failed (\(r)).")}}
-  else if code != errSecSuccess {throw Failure(message:"Keychain save failed (\(code)).")}
- }
-}
 final class APITransport:NSObject,URLSessionTaskDelegate {
  // Never forward a bearer token across a redirect to another service.
  func urlSession(_ session:URLSession,task:URLSessionTask,willPerformHTTPRedirection response:HTTPURLResponse,newRequest request:URLRequest,completionHandler:@escaping(URLRequest?)->Void){completionHandler(nil)}

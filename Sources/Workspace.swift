@@ -22,6 +22,8 @@ import WebKit
  @Published var selectedFile:String?
  @Published var preview=""
  let terminal=ARCConsole()
+ let code=CodeWorkspace()
+ let localTerminal=ARCConsole(local:true)
  @Published var editorPath=""
  @Published var editorText=""
  @Published var editorOriginal=""
@@ -84,6 +86,7 @@ import WebKit
    }
   }
   if let d=try? String(contentsOf:support.appendingPathComponent("draft.sh"),encoding:.utf8){script=d}
+  let credentials=EnvFile.read(envURL);apiKey=credentials["ARC_API_KEY"] ?? ""
   timer=Timer.scheduledTimer(withTimeInterval:30,repeats:true){[weak self] _ in Task{@MainActor in guard let self,self.connected,!self.busy,self.tab=="Jobs" else{return};self.refreshJobs()}}
  }
  func save(){
@@ -92,7 +95,7 @@ import WebKit
   do{try JSONEncoder().encode(settings).write(to:support.appendingPathComponent("settings.json"),options:.atomic);try script.write(to:support.appendingPathComponent("draft.sh"),atomically:true,encoding:.utf8)}catch{self.error=error.localizedDescription}
  }
  func perform(_ title:String,_ body:@escaping @MainActor () async throws -> Void){guard !busy else{return};busy=true;status=title;Task{do{try await body();if status==title{status="Ready · "+profile.name}}catch{self.error=error.localizedDescription;self.status="Action failed"};self.busy=false}}
- func selectProfile(_ id:String){guard !connected,!busy,let p=profiles.first(where:{$0.id==id}) else{return};profile=p;overview=[];jobs=[];files=[];allocation=[];save()}
+ func selectProfile(_ id:String){guard !connected,!busy,let p=profiles.first(where:{$0.id==id}) else{return};code.stopAgent();profile=p;overview=[];jobs=[];files=[];allocation=[];save()}
  func addProfile(_ name:String,_ host:String){guard !connected else{return};save();var p=Profile();p.name=name;p.host=host;p.user=profile.user;p.identity=profile.identity;p.account=profile.account;profile=p;profiles.append(p);save()}
  func sshArgs()->[String]{["-p",String(profile.port),"-S",socket,"-o","ConnectTimeout=20","-o","ServerAliveInterval=20","-o","ServerAliveCountMax=3","-o","StrictHostKeyChecking=ask"]+profile.sshAuth}
  var target:String {profile.user+"@"+profile.host}
@@ -233,8 +236,9 @@ import WebKit
   let obj=try await APITransport().request(base:self.apiBase,path:"chat/completions",key:self.apiKey,body:body)
   guard let choices=obj["choices"] as? [[String:Any]],let msg=choices.first?["message"] as? [String:Any],let text=msg["content"] as? String else{throw Failure(message:"ARC returned no assistant text.")};self.answer=text
  }}
- func saveKey(){do{try KeyStore.save(apiKey,account:apiBase);status="API key saved in macOS Keychain."}catch{self.error=error.localizedDescription}}
- func loadKey(){apiKey=KeyStore.load(apiBase);status=apiKey.isEmpty ? "No saved key for this API endpoint." : "Loaded API key from Keychain."}
+ var envURL:URL{support.appendingPathComponent(".env")}
+ func saveKey(){do{try EnvFile.save(key:apiKey,base:apiBase,to:envURL);status="API key saved in private .env file."}catch{self.error=error.localizedDescription}}
+ func loadKey(){let values=EnvFile.read(envURL);apiKey=values["ARC_API_KEY"] ?? "";if let base=values["ARC_API_BASE"]{apiBase=base};status=apiKey.isEmpty ? "No ARC_API_KEY in the .env file." : "Loaded ARC key from .env."}
  func openWeb(_ address:String?=nil){if let address{webAddress=address};guard let u=URL(string:webAddress),["https","http"].contains(u.scheme ?? ""),u.user==nil,u.password==nil else{error="Enter a valid web URL.";return};web.load(URLRequest(url:u));tab="Sessions"}
  func bookmark(){guard !bookmarkName.isEmpty,URL(string:webAddress)?.scheme=="https" else{error="Name the bookmark and use an HTTPS address.";return};bookmarks.append(Bookmark(name:bookmarkName,url:webAddress));bookmarkName="";save()}
  func forward(){perform("Opening SSH tunnel"){

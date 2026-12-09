@@ -4,11 +4,15 @@
 Modern and Classical Languages and Literatures, Virginia Tech  
 Email: wtaggart@vt.edu
 
-Technical report · ARC Explorer v0.1 · November 13, 2026  
+**Alejandro Grenier**  
+Virginia Tech  
+Email: alejandrog@vt.edu
+
+Technical report · ARC Explorer v0.2 · December 8, 2026  
 
 ## Abstract
 
-ARC Explorer is a native macOS application that brings connection profiles, resource inspection, allocation accounting, GPU job submission, remote files, terminal sessions, web applications, and language-model assistance into one workspace for Virginia Tech Advanced Research Computing (ARC). The client combines SwiftUI, AppKit, WebKit, the system SSH client, and a small remote Python helper. Computational scripts are submitted to Slurm with explicit resource requests, while an integrated login-node terminal supports direct interactive administration. Five main sections organize the workflow: Connection, Resources, Jobs + software, Sessions, and Help. This report describes the implementation, file-editing safeguards, credential boundaries, installation workflow, and release validation. Twenty-eight Python tests and two native terminal tests pass for the release candidate. The evidence establishes functional checks of selected paths, not a performance benchmark, independent security audit, or guarantee of compatibility with every ARC service. Five application screenshots illustrate the workspace.
+ARC Explorer is a native macOS application that brings connection profiles, resource inspection, allocation accounting, GPU job submission, remote files, terminal sessions, web applications, and language-model assistance into one workspace for Virginia Tech Advanced Research Computing (ARC). The client combines SwiftUI, AppKit, WebKit, the system SSH client, and a small remote Python helper. Computational scripts are submitted to Slurm with explicit resource requests, while an integrated login-node terminal supports direct interactive administration. Six main sections organize the workflow: Connection, Resources, Jobs + software, Code & agents, Sessions, and Help. This report describes the implementation, file-editing safeguards, credential boundaries, installation workflow, and release validation. Twenty-eight Python tests and four native tests pass for the release candidate, with additional local editor-service checks. The evidence establishes functional checks of selected paths, not a performance benchmark, independent security audit, or guarantee of compatibility with every ARC service. Seven application screenshots illustrate the workspace.
 
 ## Purpose and Research Context
 
@@ -80,6 +84,16 @@ Repository retrieval does not automatically run arbitrary setup instructions. Th
 
 *Figure 3. Jobs + software showing explicit GPU resources and the editable script. The example script has not been submitted in this offline screenshot.*
 
+## Code & agents: local editing and reviewed remote actions
+
+Version 0.2 adds Code & agents as the fourth workspace section, between Jobs + software and Sessions. Monaco is embedded in WebKit using the same toolbar-and-content layout as Web / Jupyter. The app bundles Python language syntax and a Pyright language server, providing completion, hover information and diagnostics without requiring a VS Code extension. Standard-library stubs are bundled; analysis of third-party imports depends on the local project environment. Editing is separate from executing Python. A private loopback service connects the editor to Pyright, and the native client checks for external file changes before overwriting an open document.
+
+OpenCode is a separate embedded web interface backed by a bundled local process. Its ARC provider uses the documented HTTPS API with DeepSeek-V4.1-Flash selected by default, a 1,048,576-token context limit, a 16,384-token output budget and a 30-minute client timeout. These settings follow the [ARC coding-agent guidance](https://www.docs.arc.vt.edu/ai/040_coding_agents.html); actual access and model availability remain service-dependent. The app writes a dedicated configuration and does not replace the user's global OpenCode configuration. The loopback interface requires authentication. The API key is loaded from memory or the app's private `.env` file; it is not sent to ARC through SSH.
+
+A bundled Model Context Protocol adapter exposes bounded scheduler queries, batch submission and explicit job cancellation. It reuses the saved SSH host, PID, port and identity-file path, plus an active control connection when available. OpenCode requires approval for remote actions and general shell execution. Its default instructions prohibit compute on login nodes, prefer `module reset`, stage execution in scratch or a job's temporary directory, and preserve results in project storage. Submission checks reject several common violations, including nominal 2 GB or 8 GB memory requests on the relevant normal queues. These checks implement the [ARC guidance on avoidable mistakes](https://www.docs.arc.vt.edu/usage/avoid.html); they do not make a general coding agent a policy-enforcing sandbox.
+
+Sessions additionally offers Local terminal, a Mac shell independent of the ARC login terminal. It starts in the selected local project or the user's home directory. Closing this shell may interrupt local processes; it does not cancel Slurm jobs. Help tools adds an ARC usage notes tab and expands the scheduler command reference.
+
 ## Sessions: terminal, web applications, and tunnels
 
 Sessions opens to the Login Node Terminal by default. The terminal occupies the available workspace width and accepts input directly at the shell prompt. SwiftTerm supplies terminal emulation [SwiftTerm documentation](https://github.com/migueldeicaza/SwiftTerm/tree/v1.20.0), connected to a local pseudo-terminal and the system SSH client, which requests a remote pseudo-terminal and an interactive login shell. Input, ANSI output, history keys, tab completion, interrupts, copying, pasting, and window-size changes follow the terminal session rather than a separate command-entry field. The scrollback limit is 5,000 lines.
@@ -104,19 +118,31 @@ The assistant uses ARC's documented OpenAI-compatible API [Virginia Tech ARC, LL
 
 A request contains the user's typed question and a general ARC-help instruction. Files, job logs, connection passwords, and private keys are not attached automatically. Responses are advice only and never execute commands. Users can nevertheless disclose information by typing it into a question, so the data boundary is determined in part by what they choose to send.
 
-The transport requires HTTPS and refuses HTTP redirects, preventing automatic forwarding of the bearer credential to a redirected destination. API keys remain in memory unless the user explicitly saves one to macOS Keychain. Changing the API base clears the in-memory key. Requests are non-streaming, use a 120-second timeout, and request at most 4,096 output tokens. Errors are surfaced to the user; the assistant is not an autonomous troubleshooting or job-execution agent.
+The transport requires HTTPS and refuses HTTP redirects, preventing automatic forwarding of the bearer credential to a redirected destination. API keys can be loaded from or explicitly saved to a private .env file in the application-support directory with owner-only permissions. The app does not use macOS Keychain for API credentials. Changing the API base clears the in-memory key. Requests are non-streaming, use a 120-second timeout, and request at most 4,096 output tokens. Errors are surfaced to the user; the assistant is not an autonomous troubleshooting or job-execution agent.
 
 ![Figure 5. Help section with the ARC API configuration, model field, and question editor. The API key is empty; no live response is claimed.](figures/05-help.png)
 
 *Figure 5. Help section with the ARC API configuration, model field, and question editor. The API key is empty; no live response is claimed.*
 
+### Version 0.2 coding workspace
+
+Figures 6 and 7 show the new coding workspace in the signed v0.2 candidate. The editor contains a small unsaved Python example. The OpenCode capture shows a selected ARC model with no submitted prompt; a placeholder key was used for the interface check.
+
+![Monaco Python editor in the native coding workspace.](figures/06-monaco.png)
+
+**Figure 6.** Code & agents: Monaco with bundled Python language support. The local example is not a submitted ARC job.
+
+![OpenCode draft prompt with the ARC model selected.](figures/07-opencode.png)
+
+**Figure 7.** Embedded OpenCode with DeepSeek-V4.1-Flash selected. This is a local interface check, not evidence of a live model response.
+
 ## Verification, distribution, and reproducibility
 
-The v0.1 release build passes 28 Python tests and two Swift terminal tests. Python coverage includes resource validation, rejection of malformed identifiers, submission through sbatch rather than login-shell script execution, ownership checks for cancellation, independent report failures, repository-update guards, transfer bounds, and remote editor conflicts. File tests exercise Unicode, byte-order marks, CRLF preservation, permission preservation, binary rejection, link rejection, exclusive creation, and cleanup after a detected save conflict.
+The v0.2 development build passes 28 Python tests and four native tests, including dotenv permission and local-terminal checks. Fifteen additional runtime checks exercise ARC script safeguards, loopback authentication, and real Pyright completion, hover and diagnostic responses. A live ARC model response or Slurm submission is not claimed by these local checks. Python coverage includes resource validation, rejection of malformed identifiers, submission through sbatch rather than login-shell script execution, ownership checks for cancellation, independent report failures, repository-update guards, transfer bounds, and remote editor conflicts. File tests exercise Unicode, byte-order marks, CRLF preservation, permission preservation, binary rejection, link rejection, exclusive creation, and cleanup after a detected save conflict.
 
 The native tests verify login-terminal request construction without an allocation requirement and exercise a real local pseudo-terminal: interactive input, a requested terminal size of 42 rows by 140 columns, and process exit. These are targeted regression checks. They do not prove all escape-sequence behavior, SSH authentication combinations, remote policy compliance, or embedded-browser compatibility.
 
-The five figures are captures of the application interface, all captured from the signed release build. The images are cropped to remove unused space and pointer/hover overlays. They deliberately show offline states and omit live account results and credentials. Screenshots document layout and available controls; they are not measurements of scheduler or API success. Earlier development included remote smoke checks, but this report's quantified release evidence is limited to the test suite stated above.
+The five original figures are historical captures of the signed v0.1 application; they illustrate retained workflows, while the text describes the v0.2 additions. The images are cropped to remove unused space and pointer/hover overlays. They deliberately show offline states and omit live account results and credentials. Screenshots document layout and available controls; they are not measurements of scheduler or API success. Earlier development included remote smoke checks, but this report's quantified release evidence is limited to the test suite stated above.
 
 The source distribution includes the Swift application, remote helper, native askpass helper, icon generator, tests, build script, vendored terminal source and license, and this report in Markdown, LaTeX, and PDF. SwiftTerm is pinned to v1.20.0 with the documented clipboard-read change. The build targets arm64 and macOS 15.0; the release was built and tested on a newer macOS host, not separately runtime-qualified on every supported OS release.
 
@@ -158,4 +184,4 @@ This project was created with assistance from GPT-6 Astra and Codex. AI tools as
 
 ## Suggested Citation
 
-William Taggart. 2026. ARC Explorer: A Native macOS Workspace for Remote High-Performance Computing. Technical report. Modern and Classical Languages and Literatures, Virginia Tech. https://huggingface.co/will-taggart/ARC-Explorer
+William Taggart and Alejandro Grenier. 2026. ARC Explorer: A Native macOS Workspace for Remote High-Performance Computing. Technical report. Modern and Classical Languages and Literatures, Virginia Tech. https://huggingface.co/will-taggart/ARC-Explorer

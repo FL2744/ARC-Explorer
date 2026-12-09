@@ -1,6 +1,6 @@
 <img src="Resources/ARCExplorer.png" alt="ARC Explorer app icon" width="180" />
 
-# ARC Explorer v0.1
+# ARC Explorer v0.2
 
 **One workspace for ARC.** A native macOS front end for Virginia Tech Advanced Research Computing.
 
@@ -8,11 +8,11 @@
 
 ## Download the full app
 
-**[Download ARC Explorer v0.1 for macOS — signed and notarized](https://github.com/FL2744/ARC-Explorer/releases/download/v0.1/ARC-Explorer-v0.1-macOS-arm64.zip)**
+**[Download ARC Explorer v0.2 for macOS — signed and notarized](https://github.com/FL2744/ARC-Explorer/releases/download/v0.2/ARC-Explorer-v0.2-macOS-arm64.zip)**
 
-[Hugging Face mirror](https://huggingface.co/will-taggart/ARC-Explorer/resolve/main/downloads/ARC-Explorer-v0.1-macOS-arm64.zip?download=true) · [All release files](https://github.com/FL2744/ARC-Explorer/releases/tag/v0.1) · [Checksums](https://github.com/FL2744/ARC-Explorer/releases/download/v0.1/SHA256SUMS.txt)
+[Hugging Face mirror](https://huggingface.co/will-taggart/ARC-Explorer/resolve/main/downloads/ARC-Explorer-v0.2-macOS-arm64.zip?download=true) · [All release files](https://github.com/FL2744/ARC-Explorer/releases/tag/v0.2) · [Checksums](https://github.com/FL2744/ARC-Explorer/releases/download/v0.2/SHA256SUMS.txt)
 
-Apple Silicon · macOS 15+ · approximately 1.9 MB compressed. Unzip the download, drag **ARC-Explorer.app** into Applications, and open it. The archive includes the complete native app and terminal library; no separate local Python installation or model weights are needed.
+Apple Silicon · macOS 15+ · approximately 109 MiB compressed, including Monaco, Pyright, Node.js, and OpenCode. Unzip the download, drag **ARC-Explorer.app** into Applications, and open it. The archive includes the complete native app and terminal library; no separate local Python installation or model weights are needed.
 
 Developer ID signed, accepted by Apple's notarization service, and stapled. [Release verification](RELEASE_STATUS.md).
 
@@ -22,15 +22,30 @@ Developer ID signed, accepted by Apple's notarization service, and stapled. [Rel
 
 </div>
 
-## Five sections
+## Six sections
 
 | Section | Features |
 | --- | --- |
 | **01 Connection** | Saved TinkerCliffs, Falcon, Owl, and custom SSH profiles; key/agent or password + Duo authentication; native prompts; light and dark modes. |
 | **02 Resources** | Live availability, allocation and quota reports, date-filtered job accounting, ARC dashboards, remote file browser, upload/download, and a lightweight UTF-8 editor. |
 | **03 Jobs + software** | Explicit GPU/CPU/memory/time/account requests, editable scripts, save on Mac or ARC, Slurm submission and monitoring, logs and cancellation, GitHub/Hugging Face retrieval scripts, module discovery. |
-| **04 Sessions** | Full-width interactive login-node terminal, embedded Web/Jupyter views, bookmarks, system-browser option, and loopback SSH tunnels to existing compute-node services. |
-| **05 Help** | Copyable command reference and optional ARC-hosted LLM assistance, live model discovery, optional macOS Keychain API-key storage. |
+| **04 Code & agents** | Bundled Monaco editor with Python syntax, Pyright completion, hover and diagnostics; embedded OpenCode using ARC/DeepSeek-V4.1-Flash, saved SSH connections, and reviewable Slurm tools. |
+| **05 Sessions** | Full-width interactive login-node terminal and a separate local Mac terminal, embedded Web/Jupyter views, bookmarks, system-browser option, and loopback SSH tunnels to existing compute-node services. |
+| **06 Help** | Expanded Slurm command reference, ARC usage notes in Help tools, and ARC-hosted LLM assistance with private `.env` API-key storage. |
+
+## New in 0.2
+
+![Monaco with built-in Python support](Resources/screenshots/monaco.png)
+
+**Figure 1.** Code & agents with bundled Python editing support. The code is an unsaved local example.
+
+![OpenCode connected to the ARC provider](Resources/screenshots/opencode.png)
+
+**Figure 2.** OpenCode with DeepSeek-V4.1-Flash selected. This interface check used a placeholder key and did not send a model request.
+
+![ARC usage notes in Help tools](Resources/screenshots/usage.png)
+
+**Figure 3.** ARC usage documentation embedded in the Help tools tab.
 
 ## Requirements
 
@@ -62,14 +77,30 @@ GitHub/Hugging Face controls generate reviewable retrieval scripts. They check c
 
 The LLM assistant sends only the typed question and a general help instruction to the selected HTTPS endpoint. Files, logs, and SSH credentials are not automatically attached. Responses never execute commands. Model availability and account permissions are determined by ARC.
 
+## Code & agents
+
+Choose a **local project folder** in **04 Code & agents**. Monaco includes Python highlighting, indentation, completion, hover information and Pyright diagnostics. No Python extension installation is required. Static analysis uses bundled standard-library stubs; project-specific package symbols depend on the environments available on your Mac. Running Python code requires your own Python interpreter locally or a configured environment in an ARC job. The editor does not execute code automatically.
+
+In **Workspace tools**, enter the ARC API key or load the app's existing `.env`, then start **OpenCode**. The default is **ARC/DeepSeek-V4.1-Flash**, using `https://llm-api.arc.vt.edu/api/v1`. The key is stored only when you choose **Save .env**, in `~/Library/Application Support/ARC-Explorer/.env`, with mode `0600`. No macOS Keychain API is used for app credentials. This is a plaintext private file: protect your account and backups. Keys are excluded from this repository and never passed to remote SSH commands.
+
+OpenCode runs on the Mac in the selected project. It uses the saved **Connections** host, PID, port, private-key path and active SSH control connection. Connect first for Duo or password authentication. Restart OpenCode after changing the connection or credentials. Its dedicated configuration does not overwrite your global OpenCode configuration. The local UI is loopback-only and password protected. Agent file edits and shell/remote actions require approval; review them before allowing them.
+
+The included ARC tools query queues, history, partitions and job details; submit scripts through `sbatch`; and cancel an explicitly selected job. Submission requires an existing `/scratch` working directory. The agent defaults say to use `module reset`, stage/run in `/scratch` or `$TMPDIR`, and preserve results in `/projects`. The submission tool rejects common `module purge`, `/projects` working-directory and misaligned `normal_q` memory requests. These checks are safeguards for common mistakes, not a shell sandbox. General shell commands remain subject to user review.
+
+The **Local terminal** in Sessions opens your Mac's login shell in the selected project, or your home directory. It is independent of the ARC login terminal and makes no Slurm allocation.
+
+See [ARC usage notes](https://www.docs.arc.vt.edu/usage.html), [ARC mistakes to avoid](https://www.docs.arc.vt.edu/usage/avoid.html), and [ARC coding-agent setup](https://www.docs.arc.vt.edu/ai/040_coding_agents.html).
+
 ## Build and test
 
-Install Xcode command-line/build tools on an Apple Silicon Mac. The complete SwiftTerm source and its license are vendored.
+Install Xcode command-line/build tools and Node.js/npm on an Apple Silicon Mac. The first build downloads pinned runtime packages and verifies the official Node archive checksum. End users need no separate editor, Python extension, Node.js, or OpenCode installation. The complete SwiftTerm source and its license are vendored.
 
 ```sh
 bash build.sh dist/ARC-Explorer.app
 python3 -m unittest discover -s Tests -p 'test_*.py' -v
-swift test --build-system native -c release --filter TerminalTests
+swift test --build-system native -c release
+Resources/CodeRuntime/node Tests/test_code_runtime.cjs
+Resources/CodeRuntime/node Tests/test_mcp_protocol.cjs
 ```
 
 The ordinary build is ad hoc signed for development. For a distributable build, use your own Developer ID Application certificate and an existing notarytool Keychain profile:
@@ -83,7 +114,7 @@ The script signs with hardened runtime, waits for Apple acceptance, staples the 
 
 ## Documentation and scope
 
-- [Technical report and five screenshots](paper/README.md)
+- [Technical report and screenshots](paper/README.md)
 - [Validation and known limits](VALIDATION.md)
 - [Third-party notices](THIRD_PARTY.md)
 - [MIT license](LICENSE)
@@ -92,6 +123,10 @@ The script signs with hardened runtime, waits for Apple acceptance, staples the 
 
 Experimental independent research software; not an official ARC product. The form currently supports single-node GPU jobs. Availability, policies, service compatibility, and model offerings can change. The macOS 15 deployment target has not been separately runtime-tested on every supported release.
 
-**Author:** William Taggart · Modern and Classical Languages and Literatures · Virginia Tech · wtaggart@vt.edu.
+Alejandro Grenier was involved in early discussions about how to build a common resource for accessing ARC resources.
+
+**Technical paper authors:** William Taggart and Alejandro Grenier (Virginia Tech; alejandrog@vt.edu).
+
+**Project author:** William Taggart · Modern and Classical Languages and Literatures · Virginia Tech · wtaggart@vt.edu.
 
 Development and documentation were assisted by GPT-6 Astra and Codex. The full disclosure appears immediately before the technical report's references.

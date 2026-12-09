@@ -1,18 +1,14 @@
-<div align="left">
-
 # ARC Explorer technical report
 
-**Technical paper:** [PDF](ARC-Explorer.pdf) · [LaTeX](ARC-Explorer.tex) · [Markdown](TECHNICAL_PAPER.md) · [BibTeX references](references.bib) · [Screenshot illustrations](figures/)
+**Technical paper:** [PDF](ARC-Explorer.pdf) · [LaTeX](ARC-Explorer.tex) · [Markdown](TECHNICAL_PAPER.md) · [References](references.bib) · [Source bundle](Source.zip)
 
-William Taggart, Modern and Classical Languages and Literatures, Virginia Tech. Email: wtaggart@vt.edu.
+William Taggart — Modern and Classical Languages and Literatures, Virginia Tech; wtaggart@vt.edu.  
+Alejandro Grenier — Virginia Tech; alejandrog@vt.edu.
 
-Build from the repository root:
+Build the PDF from this directory:
 
 ```sh
-python3 scripts/render_paper.py
-tectonic paper/ARC-Explorer.tex
+tectonic -X compile ARC-Explorer.tex
 ```
 
-Alternatively, use a current TeX installation with `acmart`, `graphicx`, `xurl`, `placeins`, and BibTeX; run LaTeX, BibTeX, then LaTeX twice from this directory. The Markdown file is the prose source. The generator preserves its sections, citations, and figures in the LaTeX version.
-
-</div>
+The LaTeX and Markdown versions are maintained together. The source bundle includes the bibliography and figure files needed to build the PDF.

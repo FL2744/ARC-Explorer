@@ -1,0 +1,7 @@
+const {spawn}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),readline=require('node:readline');
+const root=path.resolve(__dirname,'..'),file=path.join(root,'.build/mcp-fixture.json');fs.writeFileSync(file,JSON.stringify({host:'tinkercliffs1.arc.vt.edu',user:'testuser',port:22}));
+const p=spawn(path.join(root,'Resources/CodeRuntime/node'),[path.join(root,'Resources/Code/arc-mcp.cjs'),file],{stdio:['pipe','pipe','pipe']});const pending=new Map();let id=0;
+readline.createInterface({input:p.stdout}).on('line',s=>{let m=JSON.parse(s);pending.get(m.id)?.(m.result);pending.delete(m.id)});
+function req(method,params={}){return new Promise(resolve=>{pending.set(++id,resolve);p.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+'\n')})}
+let timer=setTimeout(()=>{p.kill();process.exit(1)},10000);
+(async()=>{try{let r=await req('initialize',{protocolVersion:'2024-11-05'});assert.equal(r.serverInfo.version,'0.2.0');r=await req('tools/list');assert.equal(r.tools.length,3);r=await req('tools/call',{name:'arc_cancel',arguments:{job_id:'123; echo injected'}});assert(r.isError);r=await req('tools/call',{name:'arc_submit',arguments:{script:'module purge',workdir:'/projects/test'}});assert(r.isError);console.log('PASS 4 MCP protocol and pre-SSH rejection checks; no remote command executed')}finally{clearTimeout(timer);p.stdin.end();p.kill()}})().catch(e=>{console.error(e);process.exitCode=1});

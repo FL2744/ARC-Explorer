@@ -19,3 +19,5 @@ Tests/gpu-verification.json
 .env
 *.p8
 *.p12
+Resources/CodeRuntime/
+scripts/code/node_modules/

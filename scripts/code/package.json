@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "dompurify": "3.5.1",
+    "esbuild": "0.27.3",
+    "monaco-editor": "0.58.0",
+    "opencode-ai": "1.19.6",
+    "pyright": "1.1.414"
+  }
+}

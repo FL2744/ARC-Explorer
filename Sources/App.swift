@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 
 @MainActor final class ExplorerDelegate:NSObject,NSApplicationDelegate {
  weak var workspace:Workspace?
- func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply{guard workspace?.confirmDiscardRemote() ?? true,workspace?.confirmEndTerminal() ?? true else{return .terminateCancel};workspace?.save();return .terminateNow}
+ func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply{guard workspace?.confirmEndLocalTerminal() ?? true,workspace?.code.confirmDiscard() ?? true,workspace?.confirmDiscardRemote() ?? true,workspace?.confirmEndTerminal() ?? true else{return .terminateCancel};workspace?.localTerminal.stop();workspace?.code.stop();workspace?.save();return .terminateNow}
  func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool{true}
 }
 @main struct ExplorerApp:App {
@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
  var body:some Scene {
   WindowGroup {MainView().environmentObject(state).onAppear{delegate.workspace=state}.frame(minWidth:1100,minHeight:740).preferredColorScheme(state.appearance=="Dark" ? .dark : .light)}
    .defaultSize(width:1360,height:900)
-   .commands {CommandGroup(replacing:.newItem){};CommandGroup(after:.saveItem){Button(state.tab == "Files" ? "Save ARC file":"Save workspace"){if state.tab == "Files"{state.saveRemoteFile()}else{state.save()}}.keyboardShortcut("s")};CommandGroup(replacing:.help){Button("ARC documentation"){state.openWeb("https://www.docs.arc.vt.edu")};Button("Ask ARC LLM"){state.tab="Models + help"}}}
+   .commands {CommandGroup(replacing:.newItem){};CommandGroup(after:.saveItem){Button(state.tab == "Files" ? "Save ARC file":"Save workspace"){if state.tab == "Files"{state.saveRemoteFile()}else if state.tab == "Monaco"{state.code.saveFile()}else{state.save()}}.keyboardShortcut("s")};CommandGroup(replacing:.help){Button("ARC documentation"){state.openWeb("https://www.docs.arc.vt.edu")};Button("Ask ARC LLM"){state.tab="Models + help"}}}
  }
 }
 struct MonochromeActionStyle:ButtonStyle {
@@ -41,15 +41,16 @@ struct LogView:View {
 }
 struct MainView:View {
  @EnvironmentObject var s:Workspace
- var group:Int {switch s.tab{case "Connection":return 0;case "Overview","Allocations","Files":return 1;case "Submit job","Jobs","Software":return 2;case "Sessions","Terminal":return 3;default:return 4}}
- var groupBinding:Binding<Int>{Binding(get:{group},set:{s.tab=["Connection","Overview","Submit job","Terminal","Models + help"][$0]})}
+ var group:Int {switch s.tab{case "Connection":return 0;case "Overview","Allocations","Files":return 1;case "Submit job","Jobs","Software":return 2;case "Monaco","OpenCode":return 3;case "Sessions","Terminal","Local terminal":return 4;default:return 5}}
+ var groupBinding:Binding<Int>{Binding(get:{group},set:{s.tab=["Connection","Overview","Submit job","Monaco","Terminal","Models + help"][$0]})}
  var body:some View {
-  VStack(spacing:0){header;Divider();HStack(spacing:0){if s.tab != "Terminal"{sidebar;Divider()};VStack(alignment:.leading,spacing:18){
-   Picker("Workspace",selection:groupBinding){Text("01  Connection").tag(0);Text("02  Resources").tag(1);Text("03  Jobs + software").tag(2);Text("04  Sessions").tag(3);Text("05  Help").tag(4)}.pickerStyle(.segmented)
+  VStack(spacing:0){header;Divider();HStack(spacing:0){if s.tab != "Terminal" && s.tab != "Local terminal"{sidebar;Divider()};VStack(alignment:.leading,spacing:18){
+   Picker("Workspace",selection:groupBinding){Text("01  Connection").tag(0);Text("02  Resources").tag(1);Text("03  Jobs + software").tag(2);Text("04  Code & agents").tag(3);Text("05  Sessions").tag(4);Text("06  Help").tag(5)}.pickerStyle(.segmented)
    if group==1 {Picker("Resources",selection:$s.tab){Text("Availability").tag("Overview");Text("Allocation usage").tag("Allocations");Text("Remote files").tag("Files")}.pickerStyle(.segmented)}
    if group==2 {Picker("Compute workspace",selection:$s.tab){Text("GPU request + script").tag("Submit job");Text("Jobs + results").tag("Jobs");Text("Install / update code").tag("Software")}.pickerStyle(.segmented)}
-   if group==3 {Picker("Sessions",selection:$s.tab){Text("Web / Jupyter").tag("Sessions");Text("Terminal").tag("Terminal")}.pickerStyle(.segmented)}
-   if group==4 {Picker("Help tools",selection:$s.tab){Text("ARC LLM assistant").tag("Models + help");Text("Command reference").tag("Commands")}.pickerStyle(.segmented)}
+   if group==3 {Picker("Code & agents",selection:$s.tab){Text("Monaco / Python").tag("Monaco");Text("OpenCode").tag("OpenCode")}.pickerStyle(.segmented)}
+   if group==4 {Picker("Sessions",selection:$s.tab){Text("Web / Jupyter").tag("Sessions");Text("Terminal").tag("Terminal");Text("Local terminal").tag("Local terminal")}.pickerStyle(.segmented)}
+   if group==5 {Picker("Help tools",selection:$s.tab){Text("ARC LLM assistant").tag("Models + help");Text("Command reference").tag("Commands");Text("ARC usage notes").tag("Usage notes")}.pickerStyle(.segmented)}
    Group{switch s.tab {
     case "Connection":ConnectionView()
     case "Overview":OverviewView()
@@ -57,8 +58,11 @@ struct MainView:View {
     case "Jobs":JobsView()
     case "Submit job":SubmitView()
     case "Files":FilesView()
+    case "Monaco","OpenCode":CodeAgentsView(code:s.code)
+    case "Usage notes":UsageNotesView()
     case "Sessions":SessionsView()
     case "Terminal":ConsoleView(console:s.terminal)
+    case "Local terminal":LocalConsoleView(console:s.localTerminal)
     case "Software":SoftwareView()
     case "Models + help":HelpView()
     default:CommandsView()
@@ -201,7 +205,7 @@ struct HelpView:View {
  var body:some View{ScrollView{VStack(spacing:20){
   Panel(title:"ARC-hosted LLM API"){
    LabeledField(label:"API base URL",value:$s.apiBase).onChange(of:s.apiBase){s.apiKey="";s.modelIDs=[];s.model=""}
-   HStack{Text("API key").frame(width:135,alignment:.leading).foregroundStyle(.secondary);SecureField("ARC personal API key",text:$s.apiKey).textFieldStyle(.roundedBorder);Button("Load Keychain"){s.loadKey()};Button("Save to Keychain"){s.saveKey()}}
+   HStack{Text("API key").frame(width:135,alignment:.leading).foregroundStyle(.secondary);SecureField("ARC personal API key",text:$s.apiKey).textFieldStyle(.roundedBorder);Button("Load .env"){s.loadKey()};Button("Save .env"){s.saveKey()}}
    HStack{Button("Get API key"){s.openWeb("https://llm.arc.vt.edu")};Button("Fetch available models"){s.loadModels()}.disabled(s.busy);Spacer()}
    LabeledField(label:"Model ID",value:$s.model)
    if !s.modelIDs.isEmpty{Picker("Hosted models",selection:$s.model){ForEach(s.modelIDs,id:\.self){Text($0).tag($0)}}}

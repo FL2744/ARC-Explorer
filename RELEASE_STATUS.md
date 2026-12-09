@@ -1,15 +1,11 @@
-# ARC Explorer v0.1 release verification
+# ARC Explorer 0.2 release verification
 
-- Version: 0.1.0 (build 4); release name **ARC Explorer v0.1**.
-- Architecture: Apple Silicon (arm64).
-- Minimum deployment target: macOS 15.0.
-- Developer ID Application: William Taggart (HQSX3AJ8U7).
-- Hardened runtime and secure timestamp enabled for the app and askpass helper.
-- Apple notarization: **Accepted**.
-- Submission ID: `71081a1c-3a09-4922-9705-f325413bf6d5`.
-- Ticket stapled; `stapler validate` passed.
-- Strict recursive code-signature verification passed.
-- Gatekeeper assessment: accepted, source Notarized Developer ID.
-- Release test suite: 28 Python tests and 2 native terminal tests passed.
+Version 0.2.0, build 5 · Apple Silicon · macOS 15+.
 
-The public release is [ARC Explorer v0.1 on GitHub](https://github.com/FL2744/ARC-Explorer/releases/tag/v0.1), mirrored on [Hugging Face](https://huggingface.co/will-taggart/ARC-Explorer). Checksums accompany the downloads. Apple notarization is not a functional certification of ARC workflows.
+- Developer ID: William Taggart (HQSX3AJ8U7).
+- Apple notarization: **Accepted**; submission `6d948718-fe1b-4924-a38c-5e3e9789b7f5`.
+- Ticket stapled and validated. Strict signature verification passed.
+- Gatekeeper assessment: **accepted**, Notarized Developer ID.
+- App archive: 113,785,758 bytes; SHA-256 `6d63f71314797ead3a2a3e71abeaec75c90f8a572d88dbdfabf745e3e5e9f21d`.
+
+The main app, askpass helper and bundled Node/OpenCode executables are signed. The JavaScript engines have separate JIT runtime entitlements. See [validation](VALIDATION.md) for functional checks and the limits of live ARC verification.
