@@ -3,7 +3,7 @@
 \settopmatter{printacmref=false,printccs=false}
 \acmDOI{}
 \acmISBN{}
-\usepackage{graphicx,xurl,placeins}
+\usepackage{graphicx,xurl,placeins,float}
 \setcitestyle{numbers}
 \raggedbottom
 \title{ARC Explorer: A Native macOS Workspace for Remote High-Performance Computing}
@@ -165,14 +165,14 @@ The transport requires HTTPS and refuses HTTP redirects, preventing automatic fo
 \FloatBarrier
 \subsection{Version 0.2 coding workspace}
 Figures~\ref{fig:monaco02} and~\ref{fig:opencode02} show the new coding workspace in the signed v0.2 candidate. The editor contains a small unsaved Python example. The OpenCode capture shows a selected ARC model with no submitted prompt; a placeholder key was used for the interface check.
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/06-monaco.png}
 \caption{Code \& agents: Monaco with bundled Python language support. The local example is not a submitted ARC job.}
 \label{fig:monaco02}
 \Description{Monaco Python editor in the native Code and agents workspace.}
 \end{figure}
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/07-opencode.png}
 \caption{Embedded OpenCode with DeepSeek-V4.1-Flash selected. This is a local interface check, not evidence of a live model response.}
@@ -180,7 +180,6 @@ Figures~\ref{fig:monaco02} and~\ref{fig:opencode02} show the new coding workspac
 \Description{OpenCode draft prompt in ARC Explorer with the ARC model selected.}
 \end{figure}
 
-\FloatBarrier
 \section{Verification, distribution, and reproducibility}
 
 The v0.2 development build passes 28 Python tests and four native tests, including dotenv permission and local-terminal checks. Fifteen additional runtime checks exercise ARC script safeguards, loopback authentication, and real Pyright completion, hover and diagnostic responses. A live ARC model response or Slurm submission is not claimed by these local checks. Python coverage includes resource validation, rejection of malformed identifiers, submission through sbatch rather than login-shell script execution, ownership checks for cancellation, independent report failures, repository-update guards, transfer bounds, and remote editor conflicts. File tests exercise Unicode, byte-order marks, CRLF preservation, permission preservation, binary rejection, link rejection, exclusive creation, and cleanup after a detected save conflict.

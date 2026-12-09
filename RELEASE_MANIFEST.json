@@ -14,10 +14,10 @@
   "gatekeeper": "accepted: Notarized Developer ID",
   "sha256": {
     "downloads/ARC-Explorer-v0.2-macOS-arm64.zip": "6d63f71314797ead3a2a3e71abeaec75c90f8a572d88dbdfabf745e3e5e9f21d",
-    "paper/ARC-Explorer.pdf": "8a7cf59b0176482aa309a770fe3a79bab60598c8dd496b7fe1a8f4f6d331ef13",
-    "paper/ARC-Explorer.tex": "d4a94b97962c947e6e7584290153efa8ff82f164da235257c897180ec369b84a",
+    "paper/ARC-Explorer.pdf": "1a485356cbab9e3fc8d789f6e2232cbffe306cde0e6c609161ff11bb4a6c8f8b",
+    "paper/ARC-Explorer.tex": "e035d6c8892689039c0c25a2ec5a6992552b08891022fdd7cc8e085bb475d60c",
     "paper/TECHNICAL_PAPER.md": "0d170032c4698a46a99b8b0d1a31820326e658d5faced9ab09a0a37e822c403d",
-    "paper/Source.zip": "b76cc70681c827a3ce33d371ec4d1811ea30b757783abc54757b747570b59d77"
+    "paper/Source.zip": "eb748c7234adf738e2430abda40af02a0b97b74f0e83bf827dda3bd99a82be31"
   },
   "validation": {
     "python_tests": 28,
