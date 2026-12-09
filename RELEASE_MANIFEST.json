@@ -14,10 +14,10 @@
   "gatekeeper": "accepted: Notarized Developer ID",
   "sha256": {
     "downloads/ARC-Explorer-v0.3-macOS-arm64.zip": "3a587c38b6d90de6313b52d3d7551e0394580680de3ad6e4f96361bd03004031",
-    "paper/ARC-Explorer.pdf": "76a56aacf28466b03c0b65243a037a827393785324ce5fd29888966433014243",
-    "paper/ARC-Explorer.tex": "3c5d8b6a8e0bd915cb0f7c35de7366f417af904f04bfc21c65a659daa75b1764",
-    "paper/TECHNICAL_PAPER.md": "f8b24f3fc693e5d345283d6a801a1493615f4e7efc9d26cb851b82f83dbd95b9",
-    "paper/Source.zip": "21300475735dc9024503988e6991e5d4ea98078f139fbc17fb1526f60293f48f"
+    "paper/ARC-Explorer.pdf": "577e362158fed0f483ee9edc3280c6f40ed695c36ed13c5fd1e8819fd5bfdee9",
+    "paper/ARC-Explorer.tex": "604439725b0d0b817b35786af6bf4f4cafe63045ca921df234c37278ba45099a",
+    "paper/TECHNICAL_PAPER.md": "680cef27f3a39abdc0fb338635117e881a23cc7caae36f6739af7b075a0fb45a",
+    "paper/Source.zip": "8374c1efa11237a3cbc8548dafeff5ba0a00ed2966951907aa8c7557cc5cd7be"
   },
   "validation": {
     "python_tests": 28,

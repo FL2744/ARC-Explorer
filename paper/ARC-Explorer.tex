@@ -7,7 +7,7 @@
 \setcitestyle{numbers}
 \raggedbottom
 \title{ARC Explorer: A Native macOS Workspace for Remote High-Performance Computing}
-\subtitle{Technical report; ARC Explorer v0.3; December 8, 2026.}
+\subtitle{Technical report; ARC Explorer v0.3; December 9, 2026.}
 \author{William Taggart}
 \affiliation{\department{Modern and Classical Languages and Literatures}\institution{Virginia Tech}\city{Blacksburg}\state{Virginia}\country{USA}}
 \email{wtaggart@vt.edu}
@@ -30,7 +30,7 @@
 \geometry{top=0.65in,bottom=0.55in,includeheadfoot}
 \begin{document}
 \begin{abstract}
-ARC Explorer is a native macOS application that brings connection profiles, resource inspection, allocation accounting, GPU job submission, remote files, terminal sessions, web applications, and language-model assistance into one workspace for Virginia Tech Advanced Research Computing (ARC). The client combines SwiftUI, AppKit, WebKit, the system SSH client, and a small remote Python helper. Computational scripts are submitted to Slurm with explicit resource requests, while an integrated login-node terminal supports direct interactive administration. Six main sections organize the workflow: Connection, Resources, Jobs + software, Code \& agents, Sessions, and Help. This report describes the implementation, file-editing safeguards, credential boundaries, installation workflow, and release validation. Twenty-eight Python tests and four native tests pass for the release candidate, with additional local editor-service checks. The evidence establishes functional checks of selected paths, not a performance benchmark, independent security audit, or guarantee of compatibility with every ARC service. Seven application screenshots illustrate the workspace.
+ARC Explorer is a native macOS workspace for agentic coding and remote high-performance computing at Virginia Tech Advanced Research Computing (ARC), integrating code editing, connection profiles, resource inspection, allocation accounting, GPU job submission, remote files, terminal sessions, web applications, and language-model assistance. The client combines SwiftUI, AppKit, WebKit, the system SSH client, and a small remote Python helper. Computational scripts are submitted to Slurm with explicit resource requests, while an integrated login-node terminal supports direct interactive administration. Six main sections organize the workflow: Connection, Resources, Jobs + software, Code \& agents, Sessions, and Help. This report describes the implementation, file-editing safeguards, credential boundaries, installation workflow, and release validation. Release validation includes 28 Python tests, seven native tests, 15 editor/runtime checks, and four MCP protocol checks. The evidence establishes functional checks of selected paths, not a performance benchmark, independent security audit, or guarantee of compatibility with every ARC service. Application screenshots illustrate the six-section workspace.
 \end{abstract}
 \keywords{high-performance computing, Slurm, SSH, macOS, scientific gateways, remote development}
 \maketitle
@@ -51,7 +51,7 @@ The desktop application targets Apple Silicon Macs running macOS 15 or later. Sw
 
 SSH establishes a reusable authenticated control connection. Structured management requests invoke the bundled remote helper through SSH using Python 3 on the remote host. The helper uses Python's standard library, returns JSON, and does not install a persistent daemon or request elevated privileges. Remote Python is therefore a runtime dependency even though local Python is not. Scheduler commands, file operations, and short discovery queries execute under the authenticated user's permissions.
 
-The implementation has three distinct execution paths. First, bounded management requests run on the login host. Second, submitted scripts run under a Slurm allocation on the assigned compute node. Third, the user-controlled terminal opens an interactive login-node shell. The ARC LLM assistant is a separate HTTPS client; it does not reuse SSH credentials. Embedded web pages have their own authentication and service lifecycle.
+The implementation separates cluster execution from local coding services. First, bounded management requests run on the login host. Second, submitted scripts run under a Slurm allocation on the assigned compute node. Third, the user-controlled terminal opens an interactive login-node shell. Monaco, Pyright, and the OpenCode process run on the Mac; OpenCode sends model requests to the ARC HTTPS API and can invoke SSH tools for approved cluster actions. The ARC LLM assistant in Help is a separate HTTPS client; it does not reuse SSH credentials. Embedded web pages have their own authentication and service lifecycle.
 
 The remote helper is itself a Python process on the login node. ARC's published guidance is restrictive about Python use there \cite{arcpolicy}. Its use for bounded management operations should not be interpreted as institutional approval or as an exemption from site policy. The application does not perform inference or package installation through that helper. General terminal commands remain the user's responsibility.
 
@@ -69,9 +69,9 @@ Light mode is the default, with an explicit dark-mode option. The header uses a 
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.78\textwidth,height=0.62\textheight,keepaspectratio]{figures/01-connection.png}
-\caption{Connection section showing the saved profile and SSH form. Offline capture of the signed v0.1 build; no password, API key, or private-key contents are shown.}
-\Description{Connection section showing the saved profile and SSH form. Offline capture of the signed v0.1 build; no password, API key, or private-key contents are shown.}
+\includegraphics[width=0.90\textwidth,height=0.52\textheight,keepaspectratio]{figures/01-connection.png}
+\caption{Connection profiles, SSH authentication controls, and separate ARC home and job-file directories. The app is offline.}
+\Description{Connection profiles, SSH authentication controls, and separate ARC home and job-file directories. The app is offline.}
 \end{figure}
 
 \section{Resources: availability, accounting, and remote files}
@@ -90,14 +90,14 @@ An opened file is associated with a revision derived from its content hash, devi
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.78\textwidth,height=0.62\textheight,keepaspectratio]{figures/06-file-editor.png}
-\caption{Cropped detail of the remote file browser and lightweight text editor. This offline view illustrates the editing controls, not an active file transaction.}
-\Description{Cropped detail of the remote file browser and lightweight text editor. This offline view illustrates the editing controls, not an active file transaction.}
+\includegraphics[width=0.90\textwidth,height=0.52\textheight,keepaspectratio]{figures/06-file-editor.png}
+\caption{Resources with the remote-file browser and UTF-8 editing controls. The offline view shows no loaded file.}
+\Description{Resources with the remote-file browser and UTF-8 editing controls. The offline view shows no loaded file.}
 \end{figure}
 
 \section{Jobs + software: resource requests and reproducible scripts}
 
-The GPU request form exposes allocation, partition, wall time, GPU count, CPU count, memory, and working directory. Version 0.1 accepts one to eight GPUs, one to 256 CPUs, and one to 2,048 GiB-equivalent Slurm memory units expressed with the G suffix. These are client validation bounds, not promises that a partition supports every combination. Users must choose values allowed by their account and the selected partition.
+The GPU request form exposes allocation, partition, wall time, GPU count, CPU count, memory, and working directory. The form accepts one to eight GPUs, one to 256 CPUs, and one to 2,048 GiB-equivalent Slurm memory units expressed with the G suffix. These are client validation bounds, not promises that a partition supports every combination. Users must choose values allowed by their account and the selected partition.
 
 Submission creates a per-job directory with a UUID, a shell script, job metadata, and a log destination. The helper submits the script with sbatch, requests one node and one task, and passes the allocation, partition, time, CPUs, memory, GPU generic resource, working directory, and log arguments explicitly. The shell wrapper uses strict error handling. Script content is limited to 200,000 UTF-8 bytes. A confirmation precedes submission. Saving a script does not execute it.
 
@@ -107,26 +107,45 @@ Jobs + results provides queue and accounting views, pending reasons, details, lo
 
 Install / update code generates a reviewable script for a GitHub or Hugging Face owner/repository pair. The script clones into a dedicated destination or checks an existing checkout for the expected origin and a clean working tree before updating. Ordinary updates use fast-forward-only behavior; an explicit revision can be checked out detached. Hugging Face retrieval requires Git LFS on the remote host. Local GitHub and Hugging Face credentials are not automatically copied to ARC.
 
-Repository retrieval does not automatically run arbitrary setup instructions. The user reviews the generated script, adds needed modules or environment steps, and submits it as a GPU job. Private repositories require suitable remote credentials. The module-discovery controls and command reference help identify available toolchains. The native form is GPU-oriented; a general CPU-only resource form, job arrays, and multi-node configuration are not implemented in v0.1.
+Repository retrieval does not automatically run arbitrary setup instructions. The user reviews the generated script, adds needed modules or environment steps, and submits it as a GPU job. Private repositories require suitable remote credentials. The module-discovery controls and command reference help identify available toolchains. The native form is GPU-oriented; a general CPU-only resource form, job arrays, and multi-node configuration are not implemented in this release.
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.78\textwidth,height=0.62\textheight,keepaspectratio]{figures/03-jobs-software.png}
-\caption{Jobs + software showing explicit GPU resources and the editable script. The example script has not been submitted in this offline screenshot.}
-\Description{Jobs + software showing explicit GPU resources and the editable script. The example script has not been submitted in this offline screenshot.}
+\includegraphics[width=0.90\textwidth,height=0.52\textheight,keepaspectratio]{figures/03-jobs-software.png}
+\caption{Jobs + software with explicit GPU resources and an illustrative script. The script has not been submitted.}
+\Description{Jobs + software with explicit GPU resources and an illustrative script. The script has not been submitted.}
 \end{figure}
 
 \section{Code \& agents: local editing and reviewed remote actions}
 
-Version 0.2 adds Code \& agents as the fourth workspace section, between Jobs + software and Sessions. Monaco is embedded in WebKit using the same toolbar-and-content layout as Web / Jupyter. The app bundles Python language syntax and a Pyright language server, providing completion, hover information and diagnostics without requiring a VS Code extension. Standard-library stubs are bundled; analysis of third-party imports depends on the local project environment. Editing is separate from executing Python. A private loopback service connects the editor to Pyright, and the native client checks for external file changes before overwriting an open document.
+Code \& agents is the fourth workspace section, between Jobs + software and Sessions. Monaco is embedded in WebKit using the same toolbar-and-content layout as Web / Jupyter. The app bundles Python language syntax and a Pyright language server, providing completion, hover information and diagnostics without requiring a VS Code extension. Standard-library stubs are bundled; analysis of third-party imports depends on the local project environment. Editing is separate from executing Python. A private loopback service connects the editor to Pyright, and the native client checks for external file changes before overwriting an open document.
 
 OpenCode is a separate embedded web interface backed by a bundled local process. Its ARC provider uses the documented HTTPS API with DeepSeek-V4.1-Flash selected by default, a 1,048,576-token context limit, a 16,384-token output budget and a 30-minute client timeout. These settings follow the ARC coding-agent guidance (\url{https://www.docs.arc.vt.edu/ai/040_coding_agents.html}); actual access and model availability remain service-dependent. The app writes a dedicated configuration and does not replace the user's global OpenCode configuration. The loopback interface requires authentication. The API key is loaded from memory or the app's private \texttt{.env} file; it is not sent to ARC through SSH.
 
 A bundled Model Context Protocol adapter exposes bounded scheduler queries, batch submission and explicit job cancellation. It reuses the saved SSH host, PID, port and identity-file path, plus an active control connection when available. OpenCode requires approval for remote actions and general shell execution. Its default instructions prohibit compute on login nodes, prefer \texttt{module reset}, stage execution in scratch or a job's temporary directory, and preserve results in project storage. Submission checks reject several common violations, including nominal 2 GB or 8 GB memory requests on the relevant normal queues. These checks implement the ARC guidance on avoidable mistakes (\url{https://www.docs.arc.vt.edu/usage/avoid.html}); they do not make a general coding agent a policy-enforcing sandbox.
 
-Version 0.3 defaults the local and ARC home directories, the shared Monaco/OpenCode project, and the software destination to the user home directory. These choices remain configurable. Repository retrieval into home uses a repository-named subfolder. Monaco remembers the open/save location and adds Save As. The login terminal provides force quit for an unresponsive local SSH process, retaining process-exit monitoring so the terminal can restart. Force quit may end commands attached to that shell but does not cancel submitted batch jobs or close the main ARC connection. Password prompts are simplified; Duo and host-verification details remain visible. API-key persistence remains an explicit Save .env action.
+The local and ARC home directories, the shared Monaco/OpenCode project, and the software destination default to the user home directory. These choices remain configurable. Repository retrieval into home uses a repository-named subfolder. Monaco remembers the open/save location and provides Save As. The login terminal provides force quit for an unresponsive local SSH process, retaining process-exit monitoring so the terminal can restart. Force quit may end commands attached to that shell but does not cancel submitted batch jobs or close the main ARC connection. Native password prompts identify the requested credential; Duo and host-verification details remain visible. API-key persistence remains an explicit Save .env action.
 
-Sessions additionally offers Local terminal, a Mac shell independent of the ARC login terminal. It defaults to the user's home directory and remembers a separately configurable starting directory. Closing this shell may interrupt local processes; it does not cancel Slurm jobs. Help tools adds an ARC usage notes tab and expands the scheduler command reference.
+Sessions offers Local terminal, a Mac shell independent of the ARC login terminal. It defaults to the user's home directory and remembers a separately configurable starting directory. Closing this shell may interrupt local processes; it does not cancel Slurm jobs. Help tools includes ARC usage notes and a scheduler command reference.
+
+Figures~\ref{fig:monaco} and~\ref{fig:opencode} illustrate the two coding surfaces. Monaco provides direct editing of a local Python document, while OpenCode provides a prompt-driven agent interface with the ARC model selected.
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/06-monaco.png}
+\caption{Code \& agents: Monaco with bundled Python language support. The local example is not a submitted ARC job.}
+\label{fig:monaco}
+\Description{Monaco Python editor in the native Code and agents workspace.}
+\end{figure}
+
+The agent interface keeps model selection and reviewable actions within the coding workspace. The empty draft in Figure~\ref{fig:opencode} shows the starting point for a request; tool execution remains subject to the permission rules described above.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/07-opencode.png}
+\caption{Embedded OpenCode with DeepSeek-V4.1-Flash selected. This is a local interface check, not evidence of a live model response.}
+\label{fig:opencode}
+\Description{OpenCode draft prompt in ARC Explorer with the ARC model selected.}
+\end{figure}
 
 \section{Sessions: terminal, web applications, and tunnels}
 
@@ -142,9 +161,9 @@ For an existing service on an allocated compute node, a tunnel maps a local loop
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.78\textwidth,height=0.62\textheight,keepaspectratio]{figures/04-sessions.png}
-\caption{Sessions with the full-width Login Node Terminal controls, upper terminal pane, and red compute warning. The terminal is disconnected in this capture.}
-\Description{Sessions with the full-width Login Node Terminal controls, upper terminal pane, and red compute warning. The terminal is disconnected in this capture.}
+\includegraphics[width=0.90\textwidth,height=0.52\textheight,keepaspectratio]{figures/04-sessions.png}
+\caption{Sessions with login-terminal controls, Force quit terminal, and the red login-node compute warning. No terminal session is running.}
+\Description{Sessions with login-terminal controls, Force quit terminal, and the red login-node compute warning. No terminal session is running.}
 \end{figure}
 
 \section{Help: command reference and ARC-hosted language models}
@@ -159,36 +178,18 @@ The transport requires HTTPS and refuses HTTP redirects, preventing automatic fo
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.78\textwidth,height=0.62\textheight,keepaspectratio]{figures/05-help.png}
-\caption{Help section with the ARC API configuration, model field, and question editor. The API key is empty; no live response is claimed.}
-\Description{Help section with the ARC API configuration, model field, and question editor. The API key is empty; no live response is claimed.}
-\end{figure}
-
-\FloatBarrier
-\subsection{Version 0.3 coding workspace}
-Figures~\ref{fig:monaco02} and~\ref{fig:opencode02} show the new coding workspace in the signed v0.3 candidate. The editor contains a small unsaved Python example. The OpenCode capture shows a selected ARC model with no submitted prompt; no model request was made for this capture.
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.92\textwidth]{figures/06-monaco.png}
-\caption{Code \& agents: Monaco with bundled Python language support. The local example is not a submitted ARC job.}
-\label{fig:monaco02}
-\Description{Monaco Python editor in the native Code and agents workspace.}
-\end{figure}
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.92\textwidth]{figures/07-opencode.png}
-\caption{Embedded OpenCode with DeepSeek-V4.1-Flash selected. This is a local interface check, not evidence of a live model response.}
-\label{fig:opencode02}
-\Description{OpenCode draft prompt in ARC Explorer with the ARC model selected.}
+\includegraphics[width=0.90\textwidth,height=0.52\textheight,keepaspectratio]{figures/05-help.png}
+\caption{Help with ARC API configuration, a masked credential field, model selection, and the question editor. No request is submitted.}
+\Description{Help with ARC API configuration, a masked credential field, model selection, and the question editor. No request is submitted.}
 \end{figure}
 
 \section{Verification, distribution, and reproducibility}
 
-The v0.3 development build passes 28 Python tests and seven native tests, including dotenv permissions, home-directory handling, local-terminal checks, and force-quit/restart. Fifteen additional runtime checks exercise ARC script safeguards, loopback authentication, and real Pyright completion, hover and diagnostic responses. Separate read-only integration checks verified ARC API authentication, a live DeepSeek-V4.1-Flash response through the bundled OpenCode, and queue, partition, job-detail and accounting queries over SSH. OpenCode invoked the queue and job-detail tools successfully. No job submission or cancellation was executed. Python coverage includes resource validation, rejection of malformed identifiers, submission through sbatch rather than login-shell script execution, ownership checks for cancellation, independent report failures, repository-update guards, transfer bounds, and remote editor conflicts. File tests exercise Unicode, byte-order marks, CRLF preservation, permission preservation, binary rejection, link rejection, exclusive creation, and cleanup after a detected save conflict.
+The 0.3 release passes 28 Python tests and seven native tests, including dotenv permissions, home-directory handling, local-terminal checks, and force-quit/restart. Fifteen additional runtime checks exercise ARC script safeguards, loopback authentication, and real Pyright completion, hover and diagnostic responses. Separate read-only integration checks verified ARC API authentication, a live DeepSeek-V4.1-Flash response through the bundled OpenCode, and queue, partition, job-detail and accounting queries over SSH. OpenCode invoked the queue and job-detail tools successfully. No job submission or cancellation was executed. Python coverage includes resource validation, rejection of malformed identifiers, submission through sbatch rather than login-shell script execution, ownership checks for cancellation, independent report failures, repository-update guards, transfer bounds, and remote editor conflicts. File tests exercise Unicode, byte-order marks, CRLF preservation, permission preservation, binary rejection, link rejection, exclusive creation, and cleanup after a detected save conflict.
 
 The native tests verify login-terminal request construction without an allocation requirement and exercise a real local pseudo-terminal: interactive input, a requested terminal size of 42 rows by 140 columns, and process exit. These are targeted regression checks. They do not prove all escape-sequence behavior, SSH authentication combinations, remote policy compliance, or embedded-browser compatibility.
 
-The five original figures are historical captures of the signed v0.1 application; they illustrate retained workflows, while the text describes the v0.3 additions. The images are cropped to remove unused space and pointer/hover overlays. They deliberately show offline states and omit live account results and credentials. Screenshots document layout and available controls; they are not measurements of scheduler or API success. The live integration checks establish connectivity for the tested configuration, not general scheduler or model reliability.
+All application figures show ARC Explorer 0.3. The captures illustrate offline interface states; the Python example was not executed, and no model request or cluster job was submitted to produce the figures. Screenshots document layout and controls, rather than scheduler or model performance. Separate live integration checks establish connectivity for the tested configuration, not general scheduler or model reliability.
 
 The source distribution includes the Swift application, remote helper, native askpass helper, icon generator, tests, build script, vendored terminal source and license, and this report in Markdown, LaTeX, and PDF. SwiftTerm is pinned to v1.20.0 with the documented clipboard-read change. The build targets arm64 and macOS 15.0; the release was built and tested on a newer macOS host, not separately runtime-qualified on every supported OS release.
 
@@ -200,7 +201,7 @@ ARC Explorer is experimental research software and an independent client, not an
 
 The file browser is intended for small interactive operations, the editor for ordinary UTF-8 files, and the native job form for single-node GPU work. Large transfers, rich document editing, fully transactional concurrent editing, CPU-only forms, multi-node jobs, and comprehensive job-array management are outside this release. An unrestricted terminal provides flexibility but cannot prevent harmful or policy-inappropriate commands. The LLM assistant can produce incorrect advice and cannot validate resource availability on its own.
 
-Future evaluation should include runtime tests on macOS 15, authenticated tests across each supported cluster, representative Jupyter and SSO flows, API model discovery and response tests with authorized credentials, accessibility review, and a user study of common end-to-end tasks. Potential extensions include CPU-only and multi-node forms, resumable bulk transfer, and richer accounting exports. These are proposed directions, not v0.1 capabilities.
+Future evaluation should include runtime tests on macOS 15, authenticated tests across each supported cluster, representative Jupyter and SSO flows, API model discovery and response tests with authorized credentials, accessibility review, and a user study of common end-to-end tasks. Potential extensions include CPU-only and multi-node forms, resumable bulk transfer, and richer accounting exports. These are proposed directions beyond the scope of this release.
 
 \section{AI disclosure}
 
