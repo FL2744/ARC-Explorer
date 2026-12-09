@@ -1,6 +1,6 @@
 <img src="Resources/ARCExplorer.png" alt="ARC Explorer app icon" width="180" />
 
-# ARC Explorer v0.2
+# ARC Explorer v0.3
 
 **One workspace for ARC.** A native macOS front end for Virginia Tech Advanced Research Computing.
 
@@ -8,9 +8,9 @@
 
 ## Download the full app
 
-**[Download ARC Explorer v0.2 for macOS — signed and notarized](https://github.com/FL2744/ARC-Explorer/releases/download/v0.2/ARC-Explorer-v0.2-macOS-arm64.zip)**
+**[Download ARC Explorer v0.3 for macOS — signed and notarized](https://github.com/FL2744/ARC-Explorer/releases/download/v0.3/ARC-Explorer-v0.3-macOS-arm64.zip)**
 
-[Hugging Face mirror](https://huggingface.co/will-taggart/ARC-Explorer/resolve/main/downloads/ARC-Explorer-v0.2-macOS-arm64.zip?download=true) · [All release files](https://github.com/FL2744/ARC-Explorer/releases/tag/v0.2) · [Checksums](https://github.com/FL2744/ARC-Explorer/releases/download/v0.2/SHA256SUMS.txt)
+[Hugging Face mirror](https://huggingface.co/will-taggart/ARC-Explorer/resolve/main/downloads/ARC-Explorer-v0.3-macOS-arm64.zip?download=true) · [All release files](https://github.com/FL2744/ARC-Explorer/releases/tag/v0.3) · [Checksums](https://github.com/FL2744/ARC-Explorer/releases/download/v0.3/SHA256SUMS.txt)
 
 Apple Silicon · macOS 15+ · approximately 109 MiB compressed, including Monaco, Pyright, Node.js, and OpenCode. Unzip the download, drag **ARC-Explorer.app** into Applications, and open it. The archive includes the complete native app and terminal library; no separate local Python installation or model weights are needed.
 
@@ -33,7 +33,11 @@ Developer ID signed, accepted by Apple's notarization service, and stapled. [Rel
 | **05 Sessions** | Full-width interactive login-node terminal and a separate local Mac terminal, embedded Web/Jupyter views, bookmarks, system-browser option, and loopback SSH tunnels to existing compute-node services. |
 | **06 Help** | Expanded Slurm command reference, ARC usage notes in Help tools, and ARC-hosted LLM assistance with private `.env` API-key storage. |
 
-## New in 0.2
+## New in 0.3
+
+Home directories and the shared Monaco/OpenCode project default to `~/`, with remembered user choices. Monaco adds **Save As…** and a remembered open/save folder. SSH password prompts are simpler, and the login terminal adds **Force quit terminal…** with reliable restart after shutdown. API keys still save only when you click **Save .env**.
+
+## Screenshots
 
 ![Monaco with built-in Python support](Resources/screenshots/monaco.png)
 
@@ -41,11 +45,15 @@ Developer ID signed, accepted by Apple's notarization service, and stapled. [Rel
 
 ![OpenCode connected to the ARC provider](Resources/screenshots/opencode.png)
 
-**Figure 2.** OpenCode with DeepSeek-V4.1-Flash selected. This interface check used a placeholder key and did not send a model request.
+**Figure 2.** OpenCode with DeepSeek-V4.1-Flash selected. The screenshot shows an empty draft; no request was sent for this capture.
 
 ![ARC usage notes in Help tools](Resources/screenshots/usage.png)
 
 **Figure 3.** ARC usage documentation embedded in the Help tools tab.
+
+![Login terminal recovery controls](Resources/screenshots/terminal.png)
+
+**Figure 4.** Login-node terminal controls, including Force quit terminal, shown offline.
 
 ## Requirements
 
@@ -67,7 +75,7 @@ The downloadable app uses native Apple frameworks and the system SSH client. **N
 
 **Login node is not for compute intensive jobs.** The built-in terminal is a real login-node shell and does not request a GPU. Use allocated compute resources for intensive work. The remote management helper runs briefly on the login host; site policy remains authoritative. See [ARC guidance](https://www.docs.arc.vt.edu/usage/abuse.html).
 
-Saving a script never submits it. Resource settings are configured separately from saved script text. Closing the app does not cancel Slurm jobs. Closing an SSH tunnel does not stop the underlying service or allocation.
+Saving a script never submits it. Resource settings are configured separately from saved script text. Closing the app does not cancel Slurm jobs. **Force quit terminal…** ends only the terminal’s local SSH process; commands attached to that shell may stop, but submitted batch jobs and the main ARC connection are not cancelled. Closing an SSH tunnel does not stop the underlying service or allocation.
 
 ## Files, software, and data boundaries
 
@@ -79,7 +87,7 @@ The LLM assistant sends only the typed question and a general help instruction t
 
 ## Code & agents
 
-Choose a **local project folder** in **04 Code & agents**. Monaco includes Python highlighting, indentation, completion, hover information and Pyright diagnostics. No Python extension installation is required. Static analysis uses bundled standard-library stubs; project-specific package symbols depend on the environments available on your Mac. Running Python code requires your own Python interpreter locally or a configured environment in an ARC job. The editor does not execute code automatically.
+The shared **local project folder** for Monaco and OpenCode defaults to `~/`. Use **Project folder…** in **04 Code & agents** to change it; your selection is remembered. Monaco includes Python highlighting, indentation, completion, hover information and Pyright diagnostics. No Python extension installation is required. Static analysis uses bundled standard-library stubs; project-specific package symbols depend on the environments available on your Mac. Running Python code requires your own Python interpreter locally or a configured environment in an ARC job. The editor does not execute code automatically.
 
 In **Workspace tools**, enter the ARC API key or load the app's existing `.env`, then start **OpenCode**. The default is **ARC/DeepSeek-V4.1-Flash**, using `https://llm-api.arc.vt.edu/api/v1`. The key is stored only when you choose **Save .env**, in `~/Library/Application Support/ARC-Explorer/.env`, with mode `0600`. No macOS Keychain API is used for app credentials. This is a plaintext private file: protect your account and backups. Keys are excluded from this repository and never passed to remote SSH commands.
 
@@ -87,7 +95,7 @@ OpenCode runs on the Mac in the selected project. It uses the saved **Connection
 
 The included ARC tools query queues, history, partitions and job details; submit scripts through `sbatch`; and cancel an explicitly selected job. Submission requires an existing `/scratch` working directory. The agent defaults say to use `module reset`, stage/run in `/scratch` or `$TMPDIR`, and preserve results in `/projects`. The submission tool rejects common `module purge`, `/projects` working-directory and misaligned `normal_q` memory requests. These checks are safeguards for common mistakes, not a shell sandbox. General shell commands remain subject to user review.
 
-The **Local terminal** in Sessions opens your Mac's login shell in the selected project, or your home directory. It is independent of the ARC login terminal and makes no Slurm allocation.
+The **Local terminal** in Sessions defaults to `~/` and remembers a configurable starting directory. The ARC home directory and **Destination on ARC** also default to `~/`; repository downloads into home use a repository-named subfolder. Monaco opens and saves in `~/` initially, remembers the chosen folder, and provides **Save As…**. It is independent of the ARC login terminal and makes no Slurm allocation.
 
 See [ARC usage notes](https://www.docs.arc.vt.edu/usage.html), [ARC mistakes to avoid](https://www.docs.arc.vt.edu/usage/avoid.html), and [ARC coding-agent setup](https://www.docs.arc.vt.edu/ai/040_coding_agents.html).
 

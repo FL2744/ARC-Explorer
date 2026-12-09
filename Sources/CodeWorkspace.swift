@@ -16,10 +16,11 @@ enum EnvFile {
 }
 @MainActor final class CodeWorkspace:NSObject,ObservableObject {
  @Published var folder=""
+ @Published var fileDirectory=UserDefaults.standard.string(forKey:"codeFileDirectory") ?? "~/" {didSet{UserDefaults.standard.set(fileDirectory,forKey:"codeFileDirectory")}}
  @Published var filePath=""
  @Published var text=""
  @Published var original=""
- @Published var state="Open a local project folder to begin."
+ @Published var state="Project defaults to ~/. Choose Project folder… to change it."
  @Published var running=false
  @Published var agentRunning=false
  @Published var agentModel="DeepSeek-V4.1-Flash"
@@ -31,14 +32,21 @@ enum EnvFile {
  var agentPassword=UUID().uuidString,agentURL:URL?
  let support:URL
  var dirty:Bool{text != original}
+ var projectDisplayPath:String{folder==NSHomeDirectory() ? "~/":folder}
  var resources:URL{Bundle.main.resourceURL!}
  var runtime:URL{resources.appendingPathComponent("CodeRuntime")}
- override init(){support=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/ARC-Explorer");super.init();folder=UserDefaults.standard.string(forKey:"codeProject") ?? "";agentModel=UserDefaults.standard.string(forKey:"codeModel") ?? "DeepSeek-V4.1-Flash";editor.configuration.userContentController.add(self,name:"arcCode");agent.navigationDelegate=self}
+ override init(){support=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/ARC-Explorer");super.init();folder=UserDefaults.standard.string(forKey:"codeProject").flatMap{$0.isEmpty ? nil:$0} ?? NSHomeDirectory();agentModel=UserDefaults.standard.string(forKey:"codeModel") ?? "DeepSeek-V4.1-Flash";editor.configuration.userContentController.add(self,name:"arcCode");agent.navigationDelegate=self}
  func confirmDiscard()->Bool{if !dirty{return true};let a=NSAlert();a.messageText="Discard unsaved code changes?";a.addButton(withTitle:"Keep editing");a.addButton(withTitle:"Discard");return a.runModal() == .alertSecondButtonReturn}
- func chooseFolder(){guard confirmDiscard() else{return};let p=NSOpenPanel();p.canChooseDirectories=true;p.canChooseFiles=false;if p.runModal() == .OK,let u=p.url{stop();folder=u.path;filePath="";text="";original="";UserDefaults.standard.set(folder,forKey:"codeProject");startEditor()}}
- func openFile(){guard confirmDiscard() else{return};let p=NSOpenPanel();p.directoryURL=URL(fileURLWithPath:folder);if p.runModal() == .OK,let u=p.url{do{let a=try u.resourceValues(forKeys:[.fileSizeKey]);guard (a.fileSize ?? 0)<=1024*1024 else{throw Failure(message:"Open files up to 1 MiB in the embedded editor.")};text=try String(contentsOf:u,encoding:.utf8);filePath=u.path;original=text;pushDocument()}catch{state=error.localizedDescription}}}
+ func chooseFolder(){guard confirmDiscard() else{return};let p=NSOpenPanel();p.directoryURL=URL(fileURLWithPath:folder);p.canChooseDirectories=true;p.canChooseFiles=false;if p.runModal() == .OK,let u=p.url{stop();folder=u.path;filePath="";text="";original="";UserDefaults.standard.set(folder,forKey:"codeProject");startEditor()}}
+ func chooseFileDirectory(){let p=NSOpenPanel();p.canChooseFiles=false;p.canChooseDirectories=true;p.directoryURL=try? LocalDirectories.url(fileDirectory);if p.runModal() == .OK,let url=p.url{fileDirectory=url.path}}
+ func openFile(){guard confirmDiscard() else{return};do{let p=NSOpenPanel();p.directoryURL=try LocalDirectories.url(fileDirectory);if p.runModal() == .OK,let u=p.url{let a=try u.resourceValues(forKeys:[.fileSizeKey]);guard (a.fileSize ?? 0)<=1024*1024 else{throw Failure(message:"Open files up to 1 MiB in the embedded editor.")};let content=try String(contentsOf:u,encoding:.utf8);text=content;filePath=u.path;original=text;fileDirectory=u.deletingLastPathComponent().path;pushDocument()}}catch{state=error.localizedDescription}}
  func newFile(){guard confirmDiscard() else{return};filePath="";text="";original="";pushDocument()}
- func saveFile(){do{if filePath.isEmpty{let p=NSSavePanel();p.directoryURL=URL(fileURLWithPath:folder);p.nameFieldStringValue="main.py";guard p.runModal() == .OK,let u=p.url else{return};filePath=u.path}else if let current=try? String(contentsOfFile:filePath,encoding:.utf8),current != original{throw Failure(message:"The file changed on disk (possibly by OpenCode). Reopen it before saving to avoid overwriting those edits.")};try text.write(toFile:filePath,atomically:true,encoding:.utf8);original=text;pushDocument();state="Saved · "+filePath}catch{state=error.localizedDescription}}
+ func saveFile(asNew:Bool=false){do{
+  var destination=filePath
+  if destination.isEmpty || asNew{let p=NSSavePanel();p.directoryURL=try LocalDirectories.url(fileDirectory);p.nameFieldStringValue=filePath.isEmpty ? "main.py":URL(fileURLWithPath:filePath).lastPathComponent;guard p.runModal() == .OK,let u=p.url else{return};destination=u.path}
+  if destination==filePath,!filePath.isEmpty{let current=try String(contentsOfFile:filePath,encoding:.utf8);guard current==original else{throw Failure(message:"The file changed on disk (possibly by OpenCode). Reopen it before saving to avoid overwriting those edits.")}}
+  try text.write(toFile:destination,atomically:true,encoding:.utf8);filePath=destination;original=text;fileDirectory=URL(fileURLWithPath:destination).deletingLastPathComponent().path;pushDocument();state="Saved · "+filePath
+ }catch{state=error.localizedDescription}}
  func pushDocument(){let d:[String:Any]=["text":text,"path":filePath.isEmpty ? folder+"/untitled.py":filePath];editor.evaluateJavaScript("window.setDocument(\(pretty(d)))",completionHandler:nil)}
  func startEditor(){guard !folder.isEmpty,editorProcess?.isRunning != true else{return};do{
   let p=Process(),pipe=Pipe();p.executableURL=runtime.appendingPathComponent("node");p.arguments=[resources.appendingPathComponent("Code/editor-server.cjs").path,folder,String(ProcessInfo.processInfo.processIdentifier)];p.standardOutput=pipe;p.standardError=FileHandle.nullDevice;p.environment=["HOME":NSHomeDirectory(),"PATH":"/usr/bin:/bin"]
@@ -81,16 +89,18 @@ struct CodeAgentsView:View {
  @ObservedObject var code:CodeWorkspace
  var isAgent:Bool{s.tab=="OpenCode"}
  var body:some View{VStack(spacing:12){
-  HStack{Button("Project folder…"){code.chooseFolder()};Text(code.folder.isEmpty ? "Choose a local project":code.folder).font(.system(size:11,design:.monospaced)).lineLimit(1).truncationMode(.middle);Spacer();Toggle("Workspace tools",isOn:$code.showSettings).toggleStyle(.button)}
+  HStack{Button("Project folder…"){code.chooseFolder()};Text(code.projectDisplayPath).font(.system(size:11,design:.monospaced)).lineLimit(1).truncationMode(.middle);Spacer();Toggle("Workspace tools",isOn:$code.showSettings).toggleStyle(.button)}
   if code.showSettings{VStack(alignment:.leading,spacing:10){
+   HStack{LabeledField(label:"Open / save folder",value:$code.fileDirectory);Button("Choose…"){code.chooseFileDirectory()}}
+   Text("Monaco starts opening and saving in ~/. Your chosen folder is remembered; use Save As… to save a copy elsewhere.").font(.caption).foregroundStyle(.secondary)
    LabeledField(label:"ARC API URL",value:$s.apiBase)
    HStack{SecureField("ARC API key (.env)",text:$s.apiKey).textFieldStyle(.roundedBorder);Button("Load .env"){s.loadKey()};Button("Save .env"){s.saveKey()}}
    LabeledField(label:"OpenCode model",value:$code.agentModel)
-   Text("Credentials: ~/Library/Application Support/ARC-Explorer/.env (private file). SSH reuses the saved Connections profile and private-key path. Connect there first for Duo. Restart OpenCode after changing credentials or connections.").font(.caption).foregroundStyle(.secondary)
-   HStack{Button("Connections"){s.tab="Connection"};Button("Review ARC agent rules"){NSWorkspace.shared.open(code.resources.appendingPathComponent("Code/ARC-INSTRUCTIONS.md"))};Button("Jobs + results"){s.tab="Jobs"}}
+   if isAgent{Text("Credentials: ~/Library/Application Support/ARC-Explorer/.env (private file). SSH reuses the saved Connections profile and private-key path. Connect there first for Duo. Restart OpenCode after changing credentials or connections.").font(.caption).foregroundStyle(.secondary)}
+   HStack{Button("Review ARC agent rules"){NSWorkspace.shared.open(code.resources.appendingPathComponent("Code/ARC-INSTRUCTIONS.md"))};Button("Jobs + results"){s.tab="Jobs"}}
   }.padding(14).background(.primary.opacity(0.04),in:RoundedRectangle(cornerRadius:10))}
   if isAgent{HStack{Button(code.agentRunning ? "Stop OpenCode":"Start OpenCode"){if code.agentRunning{code.stopAgent()}else{code.startAgent(s)}}.disabled(code.folder.isEmpty);Button("Reload"){code.agent.reload()};Text("ARC/"+code.agentModel).font(.caption);Spacer();Text("SSH + Slurm · review actions before approving").font(.caption).foregroundStyle(.secondary)};CodeBrowser(web:code.agent).clipShape(RoundedRectangle(cornerRadius:10))}
-  else{HStack{Button("New"){code.newFile()};Button("Open…"){code.openFile()};Button("Save"){code.saveFile()};Text((code.filePath.isEmpty ? "untitled.py":URL(fileURLWithPath:code.filePath).lastPathComponent)+(code.dirty ? " •":"")).font(.caption);Spacer();Button("Use as Slurm script"){s.script=code.text;s.tab="Submit job"}.disabled(code.text.isEmpty)}.disabled(code.folder.isEmpty);CodeBrowser(web:code.editor).clipShape(RoundedRectangle(cornerRadius:10))}
+  else{HStack{Button("New"){code.newFile()};Button("Open…"){code.openFile()};Button("Save"){code.saveFile()};Button("Save As…"){code.saveFile(asNew:true)};Text((code.filePath.isEmpty ? "untitled.py":URL(fileURLWithPath:code.filePath).lastPathComponent)+(code.dirty ? " •":"")).font(.caption);Spacer();Button("Use as Slurm script"){s.script=code.text;s.tab="Submit job"}.disabled(code.text.isEmpty)}.disabled(code.folder.isEmpty);CodeBrowser(web:code.editor).clipShape(RoundedRectangle(cornerRadius:10))}
   Text(code.state).font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
  }.onAppear{code.startEditor();code.editor.evaluateJavaScript("window.setTheme(\(s.appearance=="Dark" ? "true":"false"))",completionHandler:nil)}.onChange(of:s.appearance){code.editor.evaluateJavaScript("window.setTheme(\(s.appearance=="Dark" ? "true":"false"))",completionHandler:nil)}}
 }

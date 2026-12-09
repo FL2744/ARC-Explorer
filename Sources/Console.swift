@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Darwin
 import SwiftTerm
 
 // SSH runs under a local PTY so keyboard input, terminal modes and resizing
@@ -14,14 +15,19 @@ import SwiftTerm
   guard !running else{return}
   var env=ProcessInfo.processInfo.environment;env["TERM"]="xterm-256color"
   let shell=env["SHELL"] ?? "/bin/zsh"
-  view.startProcess(executable:shell,args:["-l"],environment:env.map{"\($0.key)=\($0.value)"},currentDirectory:directory.isEmpty ? NSHomeDirectory():directory)
+  view.startProcess(executable:shell,args:["-l"],environment:env.map{"\($0.key)=\($0.value)"},currentDirectory:try LocalDirectories.url(directory).path)
   guard view.process.running else{throw Failure(message:"Unable to start local terminal.")}
   running=true;session="This Mac · local shell";view.window?.makeFirstResponder(view)
  }
 
  static func request(_ p:Profile)throws->String {
   try p.validate()
-  return "exec env TERM=xterm-256color bash -il"
+  let home=p.home.trimmingCharacters(in:.whitespacesAndNewlines)
+  if home.isEmpty || home=="~" || home=="~/"{return "exec env TERM=xterm-256color bash -il"}
+  guard home.hasPrefix("/") || home.hasPrefix("~/") else{throw Failure(message:"Use an absolute ARC directory or ~/.")}
+  let destination=home.hasPrefix("~/") ? "\"$HOME\"/"+shellQuote(String(home.dropFirst(2))):shellQuote(home)
+  return "cd -- "+destination+" && exec env TERM=xterm-256color bash -il"
+
  }
  func start(profile:Profile,ssh:[String],target:String)throws {
   guard !running else{return}
@@ -33,7 +39,15 @@ import SwiftTerm
   running=true;session="\(target) · login-node shell";view.window?.makeFirstResponder(view)
  }
  func write(_ text:String){guard running else{return};view.send(txt:text)}
- func stop(){guard running else{return};view.terminate();session=local ? "Closing local shell…":"Closing SSH session…"}
+ func stop(){signalProcess(SIGTERM)}
+ func forceStop(){signalProcess(SIGKILL)}
+ private func signalProcess(_ signal:Int32){
+  guard running,view.process.running,view.process.shellPid>0 else{return}
+  // Keep SwiftTerm's exit monitor active so it reaps the child and enables restart.
+  if Darwin.kill(view.process.shellPid,signal)==0{
+   session=signal==SIGKILL ? "Force closing terminal…":local ? "Closing local shell…":"Closing SSH session…"
+  }else{session="Unable to close terminal: "+String(cString:strerror(errno))}
+ }
  func sizeChanged(source:LocalProcessTerminalView,newCols:Int,newRows:Int){}
  func setTerminalTitle(source:LocalProcessTerminalView,title:String){}
  func hostCurrentDirectoryUpdate(source:TerminalView,directory:String?){}
@@ -61,9 +75,10 @@ struct LocalConsoleView:View {
  var body:some View{VStack(alignment:.leading,spacing:12){
   Panel(title:"Local terminal"){
    Text("This shell runs on your Mac, not on an ARC login or compute node.").font(.callout)
-   HStack{Button("Start local terminal"){do{try console.startLocal(directory:s.code.folder)}catch{s.error=error.localizedDescription}}.disabled(console.running);Button("Interrupt (Ctrl-C)"){console.write("\u{0003}")}.disabled(!console.running);Button("Exit shell"){console.write("exit\n")}.disabled(!console.running);Button("Close session…"){confirmStop=true}.disabled(!console.running);Spacer();Text(console.session).font(.caption)}
+   LabeledField(label:"Starting directory",value:$s.localHome).disabled(console.running)
+   HStack{Button("Start local terminal"){do{try console.startLocal(directory:s.localHome)}catch{s.error=error.localizedDescription}}.disabled(console.running);Button("Interrupt (Ctrl-C)"){console.write("\u{0003}")}.disabled(!console.running);Button("Exit shell"){console.write("exit\n")}.disabled(!console.running);Button("Close session…"){confirmStop=true}.disabled(!console.running);Spacer();Text(console.session).font(.caption)}
   }
   NativeTerminal(console:console,dark:s.appearance=="Dark").frame(maxWidth:.infinity,maxHeight:.infinity).frame(minHeight:400).overlay(Rectangle().stroke(.gray.opacity(0.2)))
-  Text("Starts in the selected Code & agents project, or your home directory. Local commands use your Mac's tools and permissions. ARC workloads still require SSH and Slurm.").font(.caption).foregroundStyle(.secondary)
+  Text("Defaults to ~/. Your starting directory is remembered and can be changed before opening a shell. Local commands use your Mac’s tools and permissions. ARC workloads still require SSH and Slurm.").font(.caption).foregroundStyle(.secondary)
  }.confirmationDialog("Close the local Mac shell?",isPresented:$confirmStop,titleVisibility:.visible){Button("Close session",role:.destructive){console.stop()}}}
 }

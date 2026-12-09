@@ -34,14 +34,15 @@ import WebKit
  var canSaveRemote:Bool {connected && !busy && !editorPath.isEmpty && editorDirty && editorConnection == fileConnection}
 
  @Published var folderName=""
- @Published var workdir="~"
+ @Published var workdir="~/"
  @Published var script="hostname\necho \"Slurm job: $SLURM_JOB_ID · GPUs: ${CUDA_VISIBLE_DEVICES:-none}\"\nnvidia-smi"
  @Published var submission=""
  @Published var jobLogPath=""
  @Published var repoProvider="GitHub"
  @Published var repo=""
  @Published var revision=""
- @Published var destination="~/arc-explorer/software/project"
+ @Published var destination=UserDefaults.standard.string(forKey:"softwareDestination") ?? "~/" {didSet{UserDefaults.standard.set(destination,forKey:"softwareDestination")}}
+ @Published var localHome=UserDefaults.standard.string(forKey:"localTerminalHome") ?? "~/" {didSet{UserDefaults.standard.set(localHome,forKey:"localTerminalHome")}}
  @Published var installPreview=""
  @Published var moduleText=""
  @Published var modelIDs:[String]=[]
@@ -106,7 +107,7 @@ import WebKit
   let result=try await Subprocess.run("/usr/bin/ssh",self.sshArgs()+["-M","-N","-f","-o","ControlPersist=600",self.target],environment:["SSH_ASKPASS":helper.path,"SSH_ASKPASS_REQUIRE":"force","DISPLAY":":0"],timeout:300)
   guard result.status==0 else{throw Failure(message:result.error)}
   self.connected=true
-  do{let result=try await self.remote("probe");self.status="Connected · \(result["host"] ?? self.profile.host) · \(result["slurm"] ?? "")";self.remotePath=result["home"] as? String ?? "~";try await self.loadOverview()}
+  do{let result=try await self.remote("probe");self.status="Connected · \(result["host"] ?? self.profile.host) · \(result["slurm"] ?? "")";self.remotePath=self.profile.home;try await self.loadOverview()}
   catch{self.connected=false;_ = try? await Subprocess.run("/usr/bin/ssh",self.sshArgs()+["-O","exit",self.target],timeout:10);throw error}
  }}
  func disconnect(){guard confirmEndTerminal() else{return};perform("Disconnecting"){

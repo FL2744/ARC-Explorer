@@ -73,7 +73,8 @@ def install_script(q):
     if revision and (revision.startswith('-') or not re.fullmatch(r'[A-Za-z0-9_./-]+',revision) or '..' in revision):
         raise ValueError('Invalid revision')
     dest=path(q.get('destination','')).resolve()
-    if dest == Path.home() or dest == Path('/') or len(dest.parts)<3: raise ValueError('Choose a dedicated destination folder')
+    if dest == Path.home(): dest = dest / repo.split('/')[-1]
+    if dest == Path('/') or len(dest.parts)<3: raise ValueError('Choose a dedicated destination folder')
     base='https://github.com/' if provider=='GitHub' else 'https://huggingface.co/'
     url=base+repo+('.git' if provider=='GitHub' else '')
     sq=shlex.quote

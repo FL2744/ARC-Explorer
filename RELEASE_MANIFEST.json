@@ -1,30 +1,30 @@
 {
-  "release": "ARC Explorer 0.2",
-  "version": "0.2.0",
-  "build": "5",
+  "release": "ARC Explorer 0.3",
+  "version": "0.3.0",
+  "build": "6",
   "architecture": "arm64",
   "minimum_macos": "15.0",
   "developer_team": "HQSX3AJ8U7",
   "notarization": {
     "status": "Accepted",
     "message": "Processing complete",
-    "id": "6d948718-fe1b-4924-a38c-5e3e9789b7f5"
+    "id": "2eef0112-2755-43bf-ae8e-9d7403d5a739"
   },
   "stapled": true,
   "gatekeeper": "accepted: Notarized Developer ID",
   "sha256": {
-    "downloads/ARC-Explorer-v0.2-macOS-arm64.zip": "6d63f71314797ead3a2a3e71abeaec75c90f8a572d88dbdfabf745e3e5e9f21d",
-    "paper/ARC-Explorer.pdf": "1a485356cbab9e3fc8d789f6e2232cbffe306cde0e6c609161ff11bb4a6c8f8b",
-    "paper/ARC-Explorer.tex": "e035d6c8892689039c0c25a2ec5a6992552b08891022fdd7cc8e085bb475d60c",
-    "paper/TECHNICAL_PAPER.md": "0d170032c4698a46a99b8b0d1a31820326e658d5faced9ab09a0a37e822c403d",
-    "paper/Source.zip": "eb748c7234adf738e2430abda40af02a0b97b74f0e83bf827dda3bd99a82be31"
+    "downloads/ARC-Explorer-v0.3-macOS-arm64.zip": "3a587c38b6d90de6313b52d3d7551e0394580680de3ad6e4f96361bd03004031",
+    "paper/ARC-Explorer.pdf": "76a56aacf28466b03c0b65243a037a827393785324ce5fd29888966433014243",
+    "paper/ARC-Explorer.tex": "3c5d8b6a8e0bd915cb0f7c35de7366f417af904f04bfc21c65a659daa75b1764",
+    "paper/TECHNICAL_PAPER.md": "f8b24f3fc693e5d345283d6a801a1493615f4e7efc9d26cb851b82f83dbd95b9",
+    "paper/Source.zip": "21300475735dc9024503988e6991e5d4ea98078f139fbc17fb1526f60293f48f"
   },
   "validation": {
     "python_tests": 28,
-    "native_tests": 4,
+    "native_tests": 7,
     "editor_runtime_checks": 15,
     "mcp_protocol_checks": 4,
-    "live_arc_inference": false,
+    "live_arc_inference": true,
     "slurm_submission_tested": false
   }
 }

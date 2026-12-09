@@ -9,6 +9,8 @@ struct Cluster:Identifiable {let name:String;let hosts:[String];var id:String{na
 let clusters=[Cluster(name:"TinkerCliffs",hosts:["tinkercliffs1.arc.vt.edu","tinkercliffs2.arc.vt.edu"]),Cluster(name:"Falcon",hosts:["falcon1.arc.vt.edu","falcon2.arc.vt.edu"]),Cluster(name:"Owl",hosts:["owl1.arc.vt.edu","owl2.arc.vt.edu","owl3.arc.vt.edu"])]
 struct Profile:Codable,Identifiable,Equatable {
  var id=UUID().uuidString,name="TinkerCliffs",host="tinkercliffs1.arc.vt.edu",user="",identity="",auth="SSH key",account="",partition="",workspace="~/arc-explorer"
+ var homeDirectory:String?=nil
+ var home:String {get{homeDirectory ?? "~/"}set{homeDirectory=newValue}}
  var port=22,cpus=4,memory=16,gpus=1,walltime="01:00:00"
  func validate() throws {
   for value in [host,user] {guard value.range(of:"^[A-Za-z0-9_][A-Za-z0-9_.-]*$",options:.regularExpression) != nil else{throw Failure(message:"Enter a valid hostname and PID.")}}
@@ -59,5 +61,17 @@ final class APITransport:NSObject,URLSessionTaskDelegate {
   let (data,response)=try await session.data(for:req)
   guard let http=response as? HTTPURLResponse,(200...299).contains(http.statusCode) else{throw Failure(message:"ARC API returned HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0). Check the endpoint, VPN, key and model access.")}
   guard let obj=try JSONSerialization.jsonObject(with:data) as? [String:Any] else{throw Failure(message:"Unexpected API response.")};return obj
+ }
+}
+
+// Resolve local directory choices without treating a literal tilde as a relative path.
+enum LocalDirectories {
+ static func url(_ value:String)throws->URL {
+  let raw=value.trimmingCharacters(in:.whitespacesAndNewlines)
+  let path=NSString(string:raw.isEmpty ? "~/":raw).expandingTildeInPath
+  guard path.hasPrefix("/") else{throw Failure(message:"Use an absolute folder path or ~/. ")}
+  var directory:ObjCBool=false
+  guard FileManager.default.fileExists(atPath:path,isDirectory:&directory),directory.boolValue else{throw Failure(message:"The selected local folder does not exist.")}
+  return URL(fileURLWithPath:path,isDirectory:true).standardizedFileURL
  }
 }

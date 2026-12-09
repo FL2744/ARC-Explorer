@@ -8,7 +8,7 @@ Email: wtaggart@vt.edu
 Virginia Tech  
 Email: alejandrog@vt.edu
 
-Technical report · ARC Explorer v0.2 · December 8, 2026  
+Technical report · ARC Explorer v0.3 · December 8, 2026
 
 ## Abstract
 
@@ -92,7 +92,9 @@ OpenCode is a separate embedded web interface backed by a bundled local process.
 
 A bundled Model Context Protocol adapter exposes bounded scheduler queries, batch submission and explicit job cancellation. It reuses the saved SSH host, PID, port and identity-file path, plus an active control connection when available. OpenCode requires approval for remote actions and general shell execution. Its default instructions prohibit compute on login nodes, prefer `module reset`, stage execution in scratch or a job's temporary directory, and preserve results in project storage. Submission checks reject several common violations, including nominal 2 GB or 8 GB memory requests on the relevant normal queues. These checks implement the [ARC guidance on avoidable mistakes](https://www.docs.arc.vt.edu/usage/avoid.html); they do not make a general coding agent a policy-enforcing sandbox.
 
-Sessions additionally offers Local terminal, a Mac shell independent of the ARC login terminal. It starts in the selected local project or the user's home directory. Closing this shell may interrupt local processes; it does not cancel Slurm jobs. Help tools adds an ARC usage notes tab and expands the scheduler command reference.
+Version 0.3 defaults the local and ARC home directories, the shared Monaco/OpenCode project, and the software destination to the user home directory. These choices remain configurable. Repository retrieval into home uses a repository-named subfolder. Monaco remembers the open/save location and adds Save As. The login terminal provides force quit for an unresponsive local SSH process, retaining process-exit monitoring so the terminal can restart. Force quit may end commands attached to that shell but does not cancel submitted batch jobs or close the main ARC connection. Password prompts are simplified; Duo and host-verification details remain visible. API-key persistence remains an explicit Save .env action.
+
+Sessions additionally offers Local terminal, a Mac shell independent of the ARC login terminal. It defaults to the user's home directory and remembers a separately configurable starting directory. Closing this shell may interrupt local processes; it does not cancel Slurm jobs. Help tools adds an ARC usage notes tab and expands the scheduler command reference.
 
 ## Sessions: terminal, web applications, and tunnels
 
@@ -124,9 +126,9 @@ The transport requires HTTPS and refuses HTTP redirects, preventing automatic fo
 
 *Figure 5. Help section with the ARC API configuration, model field, and question editor. The API key is empty; no live response is claimed.*
 
-### Version 0.2 coding workspace
+### Version 0.3 coding workspace
 
-Figures 6 and 7 show the new coding workspace in the signed v0.2 candidate. The editor contains a small unsaved Python example. The OpenCode capture shows a selected ARC model with no submitted prompt; a placeholder key was used for the interface check.
+Figures 6 and 7 show the new coding workspace in the signed v0.3 candidate. The editor contains a small unsaved Python example. The OpenCode capture shows a selected ARC model with no submitted prompt; no model request was made for this capture.
 
 ![Monaco Python editor in the native coding workspace.](figures/06-monaco.png)
 
@@ -138,11 +140,11 @@ Figures 6 and 7 show the new coding workspace in the signed v0.2 candidate. The 
 
 ## Verification, distribution, and reproducibility
 
-The v0.2 development build passes 28 Python tests and four native tests, including dotenv permission and local-terminal checks. Fifteen additional runtime checks exercise ARC script safeguards, loopback authentication, and real Pyright completion, hover and diagnostic responses. A live ARC model response or Slurm submission is not claimed by these local checks. Python coverage includes resource validation, rejection of malformed identifiers, submission through sbatch rather than login-shell script execution, ownership checks for cancellation, independent report failures, repository-update guards, transfer bounds, and remote editor conflicts. File tests exercise Unicode, byte-order marks, CRLF preservation, permission preservation, binary rejection, link rejection, exclusive creation, and cleanup after a detected save conflict.
+The v0.3 development build passes 28 Python tests and seven native tests, including dotenv permissions, home-directory handling, local-terminal checks, and force-quit/restart. Fifteen additional runtime checks exercise ARC script safeguards, loopback authentication, and real Pyright completion, hover and diagnostic responses. Separate read-only integration checks verified ARC API authentication, a live DeepSeek-V4.1-Flash response through the bundled OpenCode, and queue, partition, job-detail and accounting queries over SSH. OpenCode invoked the queue and job-detail tools successfully. No job submission or cancellation was executed. Python coverage includes resource validation, rejection of malformed identifiers, submission through sbatch rather than login-shell script execution, ownership checks for cancellation, independent report failures, repository-update guards, transfer bounds, and remote editor conflicts. File tests exercise Unicode, byte-order marks, CRLF preservation, permission preservation, binary rejection, link rejection, exclusive creation, and cleanup after a detected save conflict.
 
 The native tests verify login-terminal request construction without an allocation requirement and exercise a real local pseudo-terminal: interactive input, a requested terminal size of 42 rows by 140 columns, and process exit. These are targeted regression checks. They do not prove all escape-sequence behavior, SSH authentication combinations, remote policy compliance, or embedded-browser compatibility.
 
-The five original figures are historical captures of the signed v0.1 application; they illustrate retained workflows, while the text describes the v0.2 additions. The images are cropped to remove unused space and pointer/hover overlays. They deliberately show offline states and omit live account results and credentials. Screenshots document layout and available controls; they are not measurements of scheduler or API success. Earlier development included remote smoke checks, but this report's quantified release evidence is limited to the test suite stated above.
+The five original figures are historical captures of the signed v0.1 application; they illustrate retained workflows, while the text describes the v0.3 additions. The images are cropped to remove unused space and pointer/hover overlays. They deliberately show offline states and omit live account results and credentials. Screenshots document layout and available controls; they are not measurements of scheduler or API success. The live integration checks establish connectivity for the tested configuration, not general scheduler or model reliability.
 
 The source distribution includes the Swift application, remote helper, native askpass helper, icon generator, tests, build script, vendored terminal source and license, and this report in Markdown, LaTeX, and PDF. SwiftTerm is pinned to v1.20.0 with the documented clipboard-read change. The build targets arm64 and macOS 15.0; the release was built and tested on a newer macOS host, not separately runtime-qualified on every supported OS release.
 

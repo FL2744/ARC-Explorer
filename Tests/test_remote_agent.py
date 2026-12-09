@@ -51,8 +51,12 @@ class RemoteTests(unittest.TestCase):
  def test_hf_requires_lfs(self):
   s=a.install_script({'provider':'Hugging Face','repo':'will-taggart/AFFECTOR-ARC','destination':'~/arc-explorer/project'})
   self.assertIn('git lfs version',s);self.assertIn('lfs pull',s)
- def test_install_home_rejected(self):
-  with self.assertRaises(ValueError):a.install_script({'provider':'GitHub','repo':'a/b','destination':'~'})
+ def test_install_home_uses_repository_subfolder(self):
+  import shlex
+  for destination in ['~', '~/', str(Path.home())]:
+   script=a.install_script({'provider':'GitHub','repo':'a/b','destination':destination})
+   self.assertIn('DEST='+shlex.quote(str(Path.home()/'b'))+'\n',script)
+  with self.assertRaises(ValueError):a.install_script({'provider':'GitHub','repo':'a/b','destination':'/'})
  def test_cancellation_ownership(self):
   with patch.object(a,'shell',return_value='someone_else\n') as sh,patch.object(a,'run',return_value='me\n'):
    with self.assertRaises(ValueError):a.dispatch({'op':'cancel','id':'123'})

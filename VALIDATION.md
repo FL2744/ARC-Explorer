@@ -1,14 +1,15 @@
-# ARC Explorer 0.2 validation
+# ARC Explorer 0.3 validation
 
 Validated on the development Mac; macOS 15 remains the minimum deployment target, not a claim of testing every macOS release.
 
 - 28 Python remote-helper regression tests passed.
-- Four native tests passed: SSH login request construction, real PTY input/resizing, dotenv round-trip and `0600` permissions, and a real local Mac shell.
+- Seven native tests passed: home-directory defaults and validation, force-quit/restart, SSH login request construction, real PTY input/resizing, dotenv round-trip and `0600` permissions, and a real local Mac shell.
 - Fifteen runtime checks passed against the bundled Node and Pyright: ARC script safeguards, editor authentication, cross-origin rejection, bundled Monaco, Python completion, hover, and error diagnostics.
 - Four stdio MCP protocol checks passed, including malformed job-ID and invalid-script rejection before SSH execution.
 - Native UI checks confirmed the 04 Code & agents section, Python editing, embedded OpenCode, ARC usage notes in Help tools, and Local terminal after Web / Jupyter and Terminal. A local terminal command returned `Darwin`.
-- OpenCode's effective configuration was checked using a placeholder API key. The app loaded its authenticated loopback web UI. No live ARC model response is claimed.
-- A read-only SSH scheduler query reached TinkerCliffs but failed unattended authentication with the saved key. No ARC jobs were submitted, cancelled, or changed. Complete Connect to ARC (including Duo where required) before live scheduler use.
+- Prior live integration checks verified ARC API authentication and DeepSeek-V4.1-Flash discovery. Bundled OpenCode answered a basic prompt with “Austin; 4.”
+- Read-only MCP checks retrieved queue, partitions, job details and accounting history through an authenticated ARC Explorer SSH connection. OpenCode independently completed queue and job-detail tool calls. No jobs were submitted, cancelled or changed, and no remote files were modified.
+- Version 0.3 screenshots were captured from the release build. They show interface states, not new inference or scheduler results.
 
 ## Dependency and runtime boundaries
 

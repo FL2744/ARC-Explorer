@@ -106,7 +106,8 @@ struct ConnectionView:View {
    VStack(spacing:12){LabeledField(label:"Connection name",value:$s.profile.name);LabeledField(label:"Login host",value:$s.profile.host);LabeledField(label:"VT PID",value:$s.profile.user);HStack{Text("SSH port").frame(width:135,alignment:.leading).foregroundStyle(.secondary);TextField("Port",value:$s.profile.port,format:.number).textFieldStyle(.roundedBorder)}
     Picker("Authentication",selection:$s.profile.auth){Text("SSH key / agent").tag("SSH key");Text("Password + Duo").tag("Password + Duo")}.pickerStyle(.segmented)
     if s.profile.auth=="SSH key"{HStack{LabeledField(label:"Private key path",value:$s.profile.identity);Button("Choose…"){let panel=NSOpenPanel();panel.showsHiddenFiles=true;panel.directoryURL=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".ssh");if panel.runModal() == .OK,let url=panel.url{s.profile.identity=url.path}}}}
-    LabeledField(label:"ARC workspace",value:$s.profile.workspace)
+    LabeledField(label:"ARC home directory",value:$s.profile.home)
+    LabeledField(label:"Job files directory",value:$s.profile.workspace)
    }.disabled(s.connected || s.busy)
    HStack{Button(s.connected ? "Disconnect":"Connect to ARC"){if s.connected{s.disconnect()}else{s.connect()}}.buttonStyle(MonochromeActionStyle()).disabled(s.busy);Button("Save profile"){s.save()}.disabled(s.busy);Spacer();Text("Use the VT VPN off campus").font(.caption).foregroundStyle(.secondary)}
    Text("SSH passphrases and Duo responses appear in native dialogs. ARC-Explorer never saves them. Leave the key path blank to use your SSH agent.").font(.caption).foregroundStyle(.secondary)
@@ -190,6 +191,7 @@ struct SoftwareView:View {
   Panel(title:"Install or update source code"){
    Picker("Source",selection:$s.repoProvider){Text("GitHub").tag("GitHub");Text("Hugging Face").tag("Hugging Face")}.pickerStyle(.segmented)
    LabeledField(label:"Repository",value:$s.repo);LabeledField(label:"Revision (optional)",value:$s.revision);LabeledField(label:"Destination on ARC",value:$s.destination)
+   Text("A destination of ~/ uses a repository-named folder inside your ARC home directory. Other paths specify the repository folder directly.").font(.caption).foregroundStyle(.secondary)
    Text("Use owner/repository. Public repositories work directly; private repositories require credentials configured on ARC. Git updates require a clean checkout and fast-forward history. Hugging Face repositories require Git LFS. No repository setup script is run automatically.").font(.caption).foregroundStyle(.secondary)
    Button("Prepare GPU installation job"){s.previewInstall()}.disabled(!s.connected || s.busy)
    if !s.installPreview.isEmpty{LogView(text:s.installPreview).frame(height:220);HStack{Button("Review script + GPU resources"){s.useInstall()};Menu("Save script…"){Button("Save to this Mac…"){s.saveScriptLocal(s.installPreview)};Button("Save to ARC…"){s.saveScriptARC(s.installPreview)}.disabled(!s.connected || s.busy)}}}
@@ -266,17 +268,19 @@ struct ConsoleView:View {
  @ObservedObject var console:ARCConsole
  @State private var confirmStart=false
  @State private var confirmStop=false
+ @State private var confirmForceStop=false
  var body:some View {
   VStack(alignment:.leading,spacing:12){
    Panel(title:"Login Node Terminal"){
     Text("Login node is not for compute intensive jobs.").foregroundStyle(Color.red).font(.callout)
     Text(s.target).font(.system(size:11,design:.monospaced))
-    HStack{Button("Start login terminal…"){confirmStart=true}.disabled(!s.connected || s.busy || console.running);Button("Interrupt (Ctrl-C)"){console.write("\u{0003}")}.disabled(!console.running);Button("Exit shell"){console.write("exit\n")}.disabled(!console.running);Button("Close session…"){confirmStop=true}.disabled(!console.running);Spacer();Text(console.session).font(.caption)}
+    HStack{Button("Start login terminal…"){confirmStart=true}.disabled(!s.connected || s.busy || console.running);Button("Interrupt (Ctrl-C)"){console.write("\u{0003}")}.disabled(!console.running);Button("Exit shell"){console.write("exit\n")}.disabled(!console.running);Button("Close session…"){confirmStop=true}.disabled(!console.running);Button("Force quit terminal…",role:.destructive){confirmForceStop=true}.disabled(!console.running);Spacer();Text(console.session).font(.caption)}
    }
    NativeTerminal(console:console,dark:s.appearance == "Dark").frame(maxWidth:.infinity,maxHeight:.infinity).frame(minHeight:400).overlay(Rectangle().stroke(.gray.opacity(0.2)))
    Text("Click the terminal to type at the prompt. Use arrow keys for history, Tab for completion, and Ctrl-C to interrupt. Copy and paste with Command-C / Command-V. Compute-intensive work belongs in Jobs + software.").font(.caption).foregroundStyle(.secondary)
 
   }.confirmationDialog("Open a terminal on the login node?",isPresented:$confirmStart,titleVisibility:.visible){Button("Start login terminal"){s.startTerminal()}}message:{Text(s.target)}
   .confirmationDialog("Close the SSH terminal connection?",isPresented:$confirmStop,titleVisibility:.visible){Button("Close session",role:.destructive){console.stop()}}message:{Text("This closes the login-node shell connection.")}
+  .confirmationDialog("Force quit this login terminal?",isPresented:$confirmForceStop,titleVisibility:.visible){Button("Force quit terminal",role:.destructive){console.forceStop()}}message:{Text("Ends this terminal’s local SSH process even if it is unresponsive. Commands attached to the shell may stop. Submitted batch jobs are not cancelled; the app’s main ARC connection remains open.")}
  }
 }

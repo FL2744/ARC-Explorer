@@ -1,11 +1,11 @@
-# ARC Explorer 0.2 release verification
+# ARC Explorer 0.3 release verification
 
-Version 0.2.0, build 5 · Apple Silicon · macOS 15+.
+Version 0.3.0, build 6 · Apple Silicon · macOS 15+.
 
 - Developer ID: William Taggart (HQSX3AJ8U7).
-- Apple notarization: **Accepted**; submission `6d948718-fe1b-4924-a38c-5e3e9789b7f5`.
+- Apple notarization: **Accepted**; submission `2eef0112-2755-43bf-ae8e-9d7403d5a739`.
 - Ticket stapled and validated. Strict signature verification passed.
 - Gatekeeper assessment: **accepted**, Notarized Developer ID.
-- App archive: 113,785,758 bytes; SHA-256 `6d63f71314797ead3a2a3e71abeaec75c90f8a572d88dbdfabf745e3e5e9f21d`.
+- App archive: 114,087,427 bytes; SHA-256 `3a587c38b6d90de6313b52d3d7551e0394580680de3ad6e4f96361bd03004031`.
 
 The main app, askpass helper and bundled Node/OpenCode executables are signed. The JavaScript engines have separate JIT runtime entitlements. See [validation](VALIDATION.md) for functional checks and the limits of live ARC verification.

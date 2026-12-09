@@ -19,5 +19,5 @@ xcrun stapler staple "$APP"
 xcrun stapler validate "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 spctl --assess --type execute --verbose=2 "$APP"
-ditto -c -k --sequesterRsrc --keepParent "$APP" downloads/ARC-Explorer-v0.2-macOS-arm64.zip
-shasum -a 256 downloads/ARC-Explorer-v0.2-macOS-arm64.zip
+ditto -c -k --sequesterRsrc --keepParent "$APP" downloads/ARC-Explorer-v0.3-macOS-arm64.zip
+shasum -a 256 downloads/ARC-Explorer-v0.3-macOS-arm64.zip
